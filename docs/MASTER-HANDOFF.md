@@ -1509,3 +1509,32 @@ Expected result: local and remote histories show the same 14 versions (12 recove
 - Latest GitHub Pages deployment for the same handoff commit `693742e252f1b11608ec3bf72ff5620266f9f455` completed SUCCESS: [run 46304966474](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46304966474).
 - Note: Supabase CLI v3.0.0 emitted a non-fatal notice that `supabase link` ignores the `--password` option. Link, repair, verification, and dry-run all completed successfully; CLI also noted v3.4.0 is available. Consider updating/pinning the workflow CLI version in a separate maintenance change.
 - Phase 1 migration-history and deployment checks are now passed. Phase 1 remains IN PROGRESS pending isolated clean-environment migration replay / final end-to-end smoke-test evidence. Do not claim full Phase 1 closure until these checks are completed or explicitly accepted as a documented blocker.
+
+
+## Phase 1 continuation — public smoke test and isolated replay (2026-11-29)
+
+### Public production smoke test
+- Repeated read-only browser smoke test against `https://darealnovaking.github.io/NAMS-FUTA/`.
+- Run report: https://agent.tinyfish.ai/runs/adce27dd-96e2-4c9a-8d70-a494bfddca85
+- Result: **PASS**, 23/23 public routes rendered; 0 blank screens; 0 visible runtime errors.
+- Checked homepage navigation, Search, Past Questions, Academic levels 100–500, Library, Projects, About, Events, News, Administrations, Executives, Alumni, Downloads, Constitution, Contact, Gallery, Academics and Meetings.
+- Direct reloads of `/search` and `/administrations` both passed.
+- Archive content areas mostly show intentional empty states because records have not yet been published. This verifies public routing/rendering only, not authenticated admin CRUD, uploads, authorization, or database writes.
+- No production data or settings were changed.
+
+### Isolated migration replay environment
+- Supabase project listing confirms only one hosted project is available under the connected account: production project `NAMS` (`amswykapebeevhstmvii`). No separate hosted staging/test project exists. The local container on this assistant runtime also has no Docker engine, so migrations must not be replayed here or against production.
+- Added guarded workflow `.github/workflows/verify-nams-local-migrations.yml`. It creates a disposable local Supabase stack on a GitHub-hosted runner, initializes local Supabase configuration, recreates the local DB from zero, replays migrations with `supabase db reset --local --no-seed`, lists the local migration ledger, and stops the stack. It requires exact confirmation `RUN_LOCAL_MIGRATION_REPLAY`; it contains no production credentials and does not link to the hosted project.
+- Workflow dispatched on `main`: [run 46309246569](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46309246569).
+- At time of this handoff update, confirmation, checkout, CLI installation and local config initialization have passed; starting local Supabase services is still in progress. Migration replay has not yet begun.
+- Official Supabase CLI docs confirm `supabase init` creates local config, `supabase start` runs local services in Docker, and `supabase db reset` rebuilds the local database from migrations. See https://supabase.com/docs/guides/local-development/cli-workflows and https://supabase.com/docs/reference/cli/introduction.
+
+### Phase 1 status
+- [x] Production migration history reconciled to 14/14; dry-run says remote database is up to date.
+- [x] Lockfile, `npm ci`, and production build verification passed.
+- [x] GitHub Pages deployment succeeded for the prior handoff commit.
+- [x] Public production smoke test passed across 23 routes.
+- [ ] Isolated clean-environment migration replay — workflow run 46309246569 in progress.
+- [ ] Final Phase 1 closure review. Admin CRUD/security/upload end-to-end testing is explicitly Phase 3 after Phase 2 foundation fixes; do not imply it was covered by the public smoke test.
+
+**Phase 1 remains IN PROGRESS** until the isolated migration replay succeeds or its failure is diagnosed and resolved.
