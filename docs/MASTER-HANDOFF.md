@@ -1711,3 +1711,53 @@ The handoff update commit `d20d72b685a1dd6e755731e22e43f620207f7481` deployed su
 - Security advisor still reports one warning: leaked-password protection is disabled. This is a separate Auth configuration setting and has not been changed.
 
 **Phase 2 remains IN PROGRESS.** The activity-log policy optimization is deployed and verified. Next, audit the overlapping admin/public SELECT policies in detail and prepare a table-by-table consolidation proposal; do not apply a broad policy rewrite without proving that public/student visibility and admin access to unpublished/archived rows are preserved.
+
+
+## Phase 2 — detailed RLS overlap inventory (read-only, 2026-11-29)
+
+The live `pg_policies` catalog and `current_role()` helper were inspected after the activity-log migration. No policies were modified in this review.
+
+### Policy behavior confirmed
+- `public.current_role()` is STABLE SECURITY DEFINER, reads the active user's `profiles.role`, and defaults to `student` when no active profile is found. `extensions.current_role()` is a SECURITY DEFINER wrapper around it.
+- The broad legacy admin policies are `FOR ALL TO public`, with both `USING` and `WITH CHECK` requiring `current_role() IN ('admin','super_admin')`. They currently grant admin SELECT plus INSERT/UPDATE/DELETE. Replacing them must preserve admin SELECT separately and must not silently grant writes to unauthenticated users.
+
+### Tables with an overlapping admin ALL policy and public SELECT policy
+The following 11 tables have an admin `ALL` policy plus a public-facing SELECT policy, creating the advisor's multiple-permissive-policy warnings:
+
+| Table | Existing public SELECT condition that must be preserved | Admin visibility currently supplied by ALL policy |
+|---|---|---|
+| `administrations` | `archived_at IS NULL` | Includes archived rows |
+| `alumni` | Not archived; public visibility or signed-in student visibility; admin clause currently nested under the not-archived condition | Includes archived rows |
+| `announcements` | Not archived; currently published and within publish/expiry window (or admin) | Includes archived and unpublished/expired rows |
+| `documents` | Published and public/student visibility (or admin), with status still required around the current nested admin clause | Includes draft/unpublished and other statuses |
+| `event_documents` | Linked event is not draft/unpublished and linked document is published/public | Includes rows outside public join visibility |
+| `events` | Not archived and status not draft/unpublished | Includes archived/draft/unpublished rows |
+| `executives` | Not archived | Includes archived rows |
+| `media` | Not archived and public visibility (or admin), with not-archived currently outermost | Includes archived and non-public rows |
+| `meeting_documents` | Linked document is published/public | Includes rows outside public document visibility |
+| `meetings` | Not archived | Includes archived rows |
+| `projects` | Not archived and public/student visibility (or admin), with not-archived currently outermost | Includes archived and non-public rows |
+
+### Separate overlapping SELECT pairs
+- `courses`: `admins read all courses` (authenticated admins) overlaps `public read courses` (not archived).
+- `sessions`: `admins read all sessions` (authenticated admins) overlaps `public read sessions` (not archived).
+
+### Admin ALL policies without a separate public SELECT policy
+These tables still need an explicit admin SELECT policy if the broad ALL policy is split: `handover_records`, `membership_records`, `profiles`, and `website_files`.
+
+### Refactor design — proposal only, not applied
+1. For each of the 11 overlap tables, fold the admin predicate into one SELECT policy as an outer OR around the complete existing public predicate. This is essential for preserving admin access to archived, draft, unpublished, expired, and non-public records; simply adding admin inside the current inner visibility expression is insufficient where an outer status/archive condition exists.
+2. Replace each broad admin ALL policy with separate `TO authenticated` INSERT, UPDATE, and DELETE policies, each retaining the same active-admin/super-admin check. For UPDATE, preserve the check in both USING and WITH CHECK.
+3. For `courses` and `sessions`, combine the admin SELECT predicate with the existing public SELECT predicate and remove the redundant admin-only SELECT policy, while preserving their existing write policies.
+4. For `handover_records`, `membership_records`, `profiles`, and `website_files`, replace ALL with explicit admin SELECT, INSERT, UPDATE, DELETE policies. Keep any special super-admin-only or trigger restrictions intact; inspect each table's grants/triggers before final SQL.
+5. Leave already command-specific policies on `archive_categories`, `levels`, `semesters`, and other tables unchanged unless a separate warning proves they need work.
+
+### Required pre-deployment tests
+- Build a local fixture matrix for anon, authenticated student, active admin, active super-admin, and inactive admin.
+- Test public, student-only, archived, draft, unpublished, expired, and non-public rows for each affected table.
+- Verify active admin and super-admin retain SELECT access to every row they could read before the refactor; inactive admin must not inherit admin access.
+- Verify INSERT/UPDATE/DELETE remain denied for anon and student; allowed only for active admin/super-admin where existing behavior permits. Preserve hard-delete triggers, append-only activity log protections, and any super-admin-only controls.
+- Verify joined `event_documents` and `meeting_documents` visibility against parent event/document states.
+- Compare effective row visibility before/after using a local disposable database and SQL assertions before applying any production migration.
+
+**No RLS consolidation migration has been created or applied.** This inventory is the safety specification for the next Phase 2 task; the actual policy rewrite remains blocked on the local fixture/role-matrix regression tests.
