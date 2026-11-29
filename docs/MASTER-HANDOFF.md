@@ -1,7 +1,7 @@
 # NAMS FUTA Digital Archive — Master Handoff
 
 ## Status
-- Phase: Phase 1 — repository, migration and deployment baseline audit (**IN PROGRESS**)
+- Phase: Phase 1 — repository, migration and deployment baseline audit (**COMPLETE; closed 2026-11-29**)
 - Roadmap: Phase 1 audit → Phase 2 foundation fixes → Phase 3 end-to-end QA → Phase 4 archive population → Phase 5 production readiness
 - Original audit date: 2026-10-06; latest continuation: 2026-11-27
 - Repository: `DarealNovaking/NAMS-FUTA`
@@ -1538,3 +1538,42 @@ Expected result: local and remote histories show the same 14 versions (12 recove
 - [ ] Final Phase 1 closure review. Admin CRUD/security/upload end-to-end testing is explicitly Phase 3 after Phase 2 foundation fixes; do not imply it was covered by the public smoke test.
 
 **Phase 1 remains IN PROGRESS** until the isolated migration replay succeeds or its failure is diagnosed and resolved.
+
+
+## Phase 1 closure — final verification (2026-11-29)
+
+### Isolated clean migration replay — PASS
+- GitHub Actions workflow: [run 46309246569](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46309246569), completed SUCCESS.
+- GitHub-hosted runner initialized a disposable local Supabase stack using Supabase CLI v3.4.0. It did not link to the hosted NAMS project and did not use production credentials.
+- The workflow first initialized the stack, then ran `supabase db reset --local --no-seed`, which recreated the local database and replayed all 14 repository migrations from zero. The logs show each migration from `20260904231135` through `20261104062436` applied successfully, including Batch 7 and Batch 8.
+- `supabase migration list --local` showed all 14 local migration versions matched by the local database ledger. The stack was stopped cleanly with `supabase stop --no-backup`.
+- The CLI noted that no `supabase/seed.sql` matched; this was non-fatal and expected because this verification is schema/migration replay, not content seeding.
+- This proves clean replayability of the checked-in migration set. It does not prove production data integrity or admin workflows.
+
+### Deployment and public application verification
+- The latest handoff commit before this closure note, `1eb59ff67538634c2527e017ef008fd80a0e9384`, deployed successfully through GitHub Pages run [46309305856](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46309305856).
+- The production public smoke test remains PASS: 23/23 routes rendered, 0 blank screens, 0 visible runtime errors; direct reloads of `/search` and `/administrations` passed. Report: https://agent.tinyfish.ai/runs/adce27dd-96e2-4c9a-8d70-a494bfddca85.
+- Lockfile generation, clean `npm ci`, and Vite production build previously passed in lockfile workflow [46304272174](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46304272174). `package-lock.json` is committed. Note: `package.json` currently defines no dedicated test or lint script; build success is not a substitute for automated unit/integration tests.
+
+### Phase 1 final checklist
+- [x] Audit live Supabase schema, columns, constraints, indexes, RLS policies, triggers, functions, Storage buckets/policies, Edge Functions and advisors.
+- [x] Record security/performance findings and frontend/backend mismatches for remediation.
+- [x] Recover and restore the 12 original migration files; add the verified Batch 7/8 migration files.
+- [x] Reconcile production migration history to 14 entries using guarded metadata-only repair; no migration SQL was executed during repair.
+- [x] Verify remote migration list is 14/14 and `supabase db push --dry-run` reports remote database up to date.
+- [x] Verify clean replay of all 14 migrations against a disposable local Supabase database from zero.
+- [x] Generate and commit `package-lock.json`; verify `npm ci` and production Vite build.
+- [x] Verify GitHub Pages deployment and public route smoke test (23/23 routes).
+- [x] Update this handoff with evidence, limitations and next-phase work.
+
+### Phase 1 disposition
+**PHASE 1 COMPLETE.** The repository, live backend, migration history, clean migration replay, build/deployment path and public route rendering have been audited and evidenced. No production data/schema mutation was performed during the local replay or public smoke test. The only production migration-history operation was the guarded metadata-only repair to record already-present Batch 7/8 effects.
+
+The following are deliberately transferred to later phases rather than treated as Phase 1 blockers:
+- **Phase 2 — foundation fixes:** resolve the seven frontend/backend contract mismatches and the Supabase security/performance findings already documented above. Do not make production schema/policy changes without a reviewed migration and rollback plan.
+- **Phase 3 — end-to-end QA:** authenticated admin CRUD, role boundaries, upload/download flows, RLS negative tests, storage authorization, and mobile/failure scenarios. The public route smoke test did not exercise these.
+- **Phase 4 — archive population:** populate the institutional archive and validate real records/media.
+- **Phase 5 — production readiness:** backups/recovery, performance under representative data, monitoring and final security/release review.
+
+### Next phase entry point
+Begin **Phase 2** with a read-only, file-by-file reconciliation of the seven known frontend/backend mismatches, then implement fixes in small reviewed batches with tests. Preserve the current production state until each change is verified locally and its migration/rollback impact is understood.
