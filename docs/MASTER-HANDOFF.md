@@ -1623,3 +1623,42 @@ This is a read-only baseline pass before changing frontend contracts or producti
 - The Phase 1 closure handoff commit `ec890fa60802172aafa67e1aae344dc3d68202b1` was deployed successfully by GitHub Pages run [46309485423](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46309485423).
 
 **Phase 2 remains IN PROGRESS.** This pass establishes the verified baseline; no Phase 2 fixes have yet been deployed.
+
+
+## Phase 2 — batch 1 implementation and verification (2026-11-29)
+
+### Record lifecycle and archive behavior
+- Updated `src/pages/admin/AdminModulePage.jsx`: generic hard-delete actions are removed. Tables with verified `archived_at`/`archived_by` columns now expose archive/restore actions; archive retains associated Storage objects. Event archive transitions set both metadata columns and status `archived`; restoring an event returns it to `draft` so it is not accidentally republished.
+- Updated `src/pages/admin/AdminDocuments.jsx`: document deletion UI was replaced with archive/restore status transitions. Stored document objects are retained when a document is archived. Activity logging now distinguishes restore from archive.
+- Live schema check confirmed archive metadata exists on administrations, alumni, announcements, courses, events, executives, media, meetings, projects, sessions and website_files. Structural/join/log tables without those columns no longer show a generic delete action.
+- The existing database hard-delete protection remains in place. No trigger or RLS policy was weakened.
+
+### Media and website-file upload alignment
+- Updated `src/pages/admin/AdminModulePage.jsx` so media videos upload to `event-media` and image/flyer/other image media upload to `gallery`; changing media type requires selecting a replacement file so an existing object is not left in the wrong bucket. Current media options no longer advertise generic document uploads because neither media bucket accepts PDFs.
+- Media upload validation now applies the real bucket limits: gallery images 10 MB; event videos 100 MB.
+- Website-file client MIME validation and file picker now match the live `website-files` bucket allowlist: PDF, JPEG, PNG, WebP and plain text, max 50 MB.
+- Added function source to `supabase/functions/get-public-media-url/index.ts` with `deno.json`, and deployed `get-public-media-url` version 5. It verifies record/path/bucket matching and denies archived media/executives/events; event-linked media and event cover files require the event to be published and not archived. JWT verification remains disabled as before because this is a public-content URL endpoint; authorization is enforced in the function body using the server-side client.
+
+### Quick Access configuration fix
+- Updated `src/pages/HomePage.jsx` to read `site_settings.quick_access.items[]` and use each item's `label` and `path`, instead of expecting a bare array and `href`.
+- Added migration `20261129210809_phase2_public_quick_access.sql`. It expands only the existing public site-settings SELECT allowlist to include `quick_access` and corrects the saved Constitution path from `/archive/constitution` to the actual SPA route `/constitution`.
+- Applied the migration to production through the Supabase migration tool. The live public policy now includes `quick_access`; all other site-settings write restrictions remain unchanged. The saved quick-access JSON now points to `/constitution`.
+- Important versioning note: the migration tool recorded version `20261129210809`; the repository migration filename was aligned to that exact version before final verification.
+
+### Settings security boundary clarification
+- `src/pages/AdminPage.jsx` routes `/admin/settings` to a protected, read-only explanation; it does not render `AdminSettings.jsx`. The latter is currently an unused legacy component containing direct browser upserts that would be denied by live RLS.
+- Migration `20261010140744_protect_site_identity_from_content_admins.sql` intentionally removed client-facing site-settings write access. This is a deliberate security control, not a missing RLS grant to restore. Preserve it. If editable settings are required later, implement a dedicated authenticated server-side function with explicit role and per-key authorization, or continue managing protected settings through reviewed development changes.
+
+### Verification evidence
+- Local clean replay after the Quick Access migration: [run 46310514913](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46310514913), SUCCESS. All 15 migrations replayed from zero and the local ledger included `20261129210809`.
+- Production remote migration verification: [run 46310646806](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46310646806), SUCCESS. Supabase CLI v3.4.0 showed local and remote version `20261129210809` matched and `supabase db push --dry-run` reported `Remote database is up to date.` No production `db push` was run.
+- GitHub Pages deployment for commit `d161dfb319cf2283ff0ecf5aa3ee6c53edfa7a58`: [run 46310602657](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46310602657), SUCCESS.
+- Production Quick Access smoke test: https://agent.tinyfish.ai/runs/9dbf5368-68e7-4c78-b3d3-c6fa8f6e728a. All 10 configured labels and destinations were read from the live homepage; Constitution points to `/constitution` and the route rendered without a blank page or visible error; Annual Reports points to `/reports`. No forms, uploads or writes were performed.
+- Earlier frontend build/deploy run after the archive/upload fixes: [run 46310448160](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46310448160), SUCCESS. Latest deployment above also rebuilt and deployed the final Quick Access migration commit.
+
+### Limitations / remaining Phase 2 work
+- No live media records currently exist, so positive-path image/video signed-URL issuance has not been exercised with real content. The function's authorization branches have been reviewed; end-to-end upload/serve and negative authorization cases remain Phase 3 tests after representative media records exist.
+- Admin CRUD, storage upload/download, role boundary and RLS negative tests remain Phase 3; this batch did not create test records or modify archive content.
+- Continue Phase 2 with the remaining frontend/backend reconciliation, then review Supabase advisor findings and decide whether a dedicated super-admin settings function is needed. Do not restore broad direct client writes to `site_settings`.
+
+**Phase 2 remains IN PROGRESS.** Batch 1 fixes and Quick Access production migration are deployed and verified. Production archive records and Storage objects were not created, deleted or altered by the smoke test.
