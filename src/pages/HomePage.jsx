@@ -55,8 +55,13 @@ export default function HomePage() {
   const identity = settings.site_identity || {};
   const institutionName = identity.name || identity.title || 'NAMS FUTA Digital Archive';
   const institutionTagline = identity.tagline || 'Understanding the Microbial World.';
-  const quickAccess = Array.isArray(settings.quick_access)
-    ? settings.quick_access.map((item, index) => [item.label || item.title || `Archive ${index + 1}`, item.href || '/search', FileText])
+  const configuredQuickAccess = settings.quick_access?.items;
+  const quickAccess = Array.isArray(configuredQuickAccess)
+    ? configuredQuickAccess.map((item, index) => [
+      item.label || `Archive ${index + 1}`,
+      item.path === '/archive/constitution' ? '/constitution' : item.path || '/search',
+      FileText,
+    ])
     : fallbackQuickAccess;
 
   return <>
