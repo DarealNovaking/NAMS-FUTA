@@ -78,7 +78,7 @@ export default function AdminModulePage({module}){
         payload.archived_by=null;
       }
     }
-    const missing=(cfg.required||[]).filter((name)=>{const value=payload[name];if(name==='file_path'&&editing?.file_path)return false;return value===null||value===undefined||value===''||(Array.isArray(value)&&value.length===0);});if(missing.length)throw new Error(`Please provide: ${missing.join(', ')}.`);
+    const missing=(cfg.required||[]).filter((name)=>{const value=payload[name];if(name==='file_path'&&(editing?.file_path||files.file_path))return false;return value===null||value===undefined||value===''||(Array.isArray(value)&&value.length===0);});if(missing.length)throw new Error(`Please provide: ${missing.join(', ')}.`);
     if(module==='website-files'&&files.file_path){payload.file_type=files.file_path.type;payload.file_size=files.file_path.size;}
     if((module==='event-documents'||module==='meeting-documents')&&payload.document_id){const doc=await supabase.from('documents').select('id,status,visibility').eq('id',payload.document_id).maybeSingle();if(doc.error)throw doc.error;if(!doc.data||doc.data.status!=='published'||doc.data.visibility!=='public')throw new Error('Only published public documents can be attached to public event or meeting records.');}
     if(module==='media'&&editing&&payload.media_type!==editing.media_type&&!files.file_path)throw new Error('Choose a replacement file when changing the media type so the file is moved to the correct Storage bucket.');
@@ -100,6 +100,7 @@ export default function AdminModulePage({module}){
   }catch(err){if(!editing&&createdId)await supabase.from(table).delete().eq('id',createdId);if(uploaded.length)await Promise.all(uploaded.map(({bucket,path})=>supabase.storage.from(bucket).remove([path])));setError(err?.message||'Unable to save this record.');}finally{setSaving(false);}}
   async function toggleArchive(row){
     if(!archivableTables.has(table))return;
+    if(!profile?.id){setError('Your administrator profile could not be verified. Refresh and try again.');return;}
     const restoring=Boolean(row.archived_at);
     const action=restoring?'restore':'archive';
     if(!confirm(`${restoring?'Restore':'Archive'} this ${cfg.title.toLowerCase()} record? Stored files will be retained.`))return;
