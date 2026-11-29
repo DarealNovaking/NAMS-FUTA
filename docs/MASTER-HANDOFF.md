@@ -1485,3 +1485,12 @@ Expected result: local and remote histories show the same 14 versions (12 recove
 - [ ] Perform Phase 1 closure review.
 
 **Phase 1 remains IN PROGRESS.** Lockfile and Pages deployment are complete. Migration-history reconciliation is the active blocker; production DB remains unchanged.
+
+## Phase 1 continuation — migration repair decision checkpoint (2026-11-29)
+
+- Rechecked the live Supabase migration ledger using the existing ChatGPT Supabase connection: it still contains 12 migration entries; Batch 7 (`20261006150000`) and Batch 8 (`20261006160000`) are not recorded.
+- Rechecked representative Batch 7/8 live effects read-only: `pg_trgm` is installed; `projects_level_id_idx` exists; both expected public functions (`current_role`, `handle_new_user`) exist; 17 public hard-delete protection triggers are present.
+- No production writes were made. The existing GitHub Pages workflow contains the Supabase project URL and public publishable key, which are frontend/build configuration and do not provide Supabase CLI/database administrative authentication.
+- The connected Supabase toolset supports SQL/migration application and migration listing, but does not expose the metadata-only `supabase migration repair` operation. Do not emulate this by directly editing `supabase_migrations.schema_migrations` with raw SQL.
+- The guarded GitHub Actions repair workflow still requires `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` as repository Actions secrets. Next: user configures these two secrets (values must never be shared in chat), then re-run the full Batch 7/8 effect verification immediately before dispatch and run the guarded repair. If user does not want to add these secrets, stop and agree on a different safe supported route; do not dispatch the workflow or alter production migration history.
+- Phase 1 remains IN PROGRESS.
