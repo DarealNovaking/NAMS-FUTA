@@ -1455,3 +1455,33 @@ Expected result: local and remote histories show the same 14 versions (12 recove
 - [ ] Complete isolated clean-environment migration replay and Phase 1 closure review.
 
 **Phase 1 remains IN PROGRESS.** The lockfile workflow did not change the production database.
+
+## Phase 1 continuation — deployment verified; migration repair blocked by missing secrets (2026-11-29)
+
+### Lockfile and deployment outcome
+- Lockfile workflow #1 completed successfully: https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46304272174
+- `package-lock.json` is committed on `main`; `npm ci` and the production build both passed in the workflow.
+- The Pages run #46304316485 was cancelled when the subsequent handoff commit started a newer deployment. This is expected concurrency behavior; it is not treated as a deployment failure.
+- The latest deployment for the updated handoff commit `f4b533f22dc1dc9e334fac4cc7b44282a3eadecb`, run #46304364352, completed successfully: https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46304364352
+
+### Migration repair prerequisite inspection
+- Inspected repository Settings > Secrets and variables > Actions using the authenticated GitHub browser.
+- `SUPABASE_ACCESS_TOKEN`: absent.
+- `SUPABASE_DB_PASSWORD`: absent.
+- GitHub displayed “This repository has no secrets.”
+- The guarded repair workflow explicitly reads these two values from `secrets.*` and validates both before installing/linking Supabase CLI or executing migration commands. It has no environment configured to supply alternative environment secrets.
+- Therefore the migration repair workflow was **not dispatched**. No migration history or production database state was changed.
+- Required user action: add repository Actions secrets with these exact names in GitHub Settings > Secrets and variables > Actions. Never send either value in chat. After the secrets are saved, rerun the final read-only Batch 7/8 effect checks, then dispatch the guarded workflow with `REPAIR_NAMS_MIGRATION_HISTORY`.
+
+### Current Phase 1 checklist
+- [x] Restore and verify the 12 recovered baseline migrations.
+- [x] Verify lockfile generation, clean `npm ci`, and production build.
+- [x] Verify the latest GitHub Pages deployment for the current handoff commit succeeded.
+- [x] Confirm the migration repair workflow is correctly guarded and hard-targeted to the NAMS project.
+- [ ] Add `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` as repository Actions secrets (blocked pending user action).
+- [ ] Reconfirm all expected Batch 7/8 live effects immediately before repair.
+- [ ] Dispatch metadata-only migration repair; verify 14 remote migration entries and a no-pending-migrations dry run.
+- [ ] Run clean-environment migration replay against an isolated test database/project.
+- [ ] Perform Phase 1 closure review.
+
+**Phase 1 remains IN PROGRESS.** Lockfile and Pages deployment are complete. Migration-history reconciliation is the active blocker; production DB remains unchanged.
