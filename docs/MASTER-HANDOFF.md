@@ -1662,3 +1662,28 @@ This is a read-only baseline pass before changing frontend contracts or producti
 - Continue Phase 2 with the remaining frontend/backend reconciliation, then review Supabase advisor findings and decide whether a dedicated super-admin settings function is needed. Do not restore broad direct client writes to `site_settings`.
 
 **Phase 2 remains IN PROGRESS.** Batch 1 fixes and Quick Access production migration are deployed and verified. Production archive records and Storage objects were not created, deleted or altered by the smoke test.
+
+
+## Phase 2 — Supabase advisor follow-up (read-only, 2026-11-29)
+
+Latest security/performance advisor checks were rerun after the Quick Access migration.
+
+### Current advisor findings
+- Security: one warning remains — Supabase Auth leaked-password protection is disabled. Remediation reference: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection. This is an Auth configuration change and has not been toggled in this batch.
+- Performance: one actionable RLS init-plan warning remains on `activity_logs` policy `users insert own activity logs`, because its check uses `auth.uid()` directly rather than `(select auth.uid())`. A narrow policy migration can address this.
+- Performance: multiple-permissive-policy findings are explained by existing broad `ALL` admin policies overlapping public SELECT policies on 11 tables, plus separate admin/public SELECT policies on `courses` and `sessions`. The overlap is intentional in effect (admins need to read unpublished/archived rows) but is inefficient and should be consolidated carefully into one SELECT predicate per table plus explicit authenticated INSERT/UPDATE/DELETE policies. Before changing it, preserve admin visibility of archived/unpublished rows and verify each public visibility predicate exactly.
+- Performance: 78 unused-index INFO findings remain. Archive tables have little/no representative content or traffic; do not drop these indexes based on current advisor snapshots. Reassess after Phase 4 data population and query-plan measurements.
+
+### Explicit non-actions
+- No RLS policies were changed during this advisor review.
+- No indexes were dropped.
+- Leaked-password protection was not toggled.
+- The Quick Access public SELECT policy remains limited to the explicit approved-key allowlist; no client-facing site-settings write policy was restored.
+
+### Next Phase 2 database work
+1. Apply the safe `activity_logs` init-plan policy optimization in a versioned migration and verify locally/against production.
+2. Prepare a separate reviewed migration to split broad admin `ALL` policies into command-specific write policies and combine SELECT visibility predicates, preserving admin access to archived/unpublished content and existing public/student access exactly.
+3. Treat Auth leaked-password protection as a separate configuration task with explicit impact/rollout review.
+4. Defer unused-index decisions until representative data and query plans exist.
+
+The handoff update commit `d20d72b685a1dd6e755731e22e43f620207f7481` deployed successfully via GitHub Pages run [46310931781](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46310931781).
