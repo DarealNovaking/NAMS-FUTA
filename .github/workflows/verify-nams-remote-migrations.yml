@@ -1,0 +1,52 @@
+name: Verify NAMS remote migration state (read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type VERIFY_NAMS_REMOTE_MIGRATIONS to authorize read-only verification'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nams-remote-migration-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: ${{ inputs.confirmation == 'VERIFY_NAMS_REMOTE_MIGRATIONS' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: amswykapebeevhstmvii
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required secrets and target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN}" || { echo "Missing SUPABASE_ACCESS_TOKEN repository secret"; exit 1; }
+          test -n "${SUPABASE_DB_PASSWORD}" || { echo "Missing SUPABASE_DB_PASSWORD repository secret"; exit 1; }
+          test "$PROJECT_REF" = "amswykapebeevhstmvii"
+          test -f "supabase/migrations/20261129210809_phase2_public_quick_access.sql"
+
+      - name: Install Supabase CLI v3.4.0
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Link the exact NAMS project
+        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: List remote and local migration versions
+        run: supabase migration list --remote="$PROJECT_REF"
+
+      - name: Verify there are no pending migrations (dry run only)
+        run: supabase db push --dry-run --remote="$PROJECT_REF"
