@@ -1761,3 +1761,14 @@ These tables still need an explicit admin SELECT policy if the broad ALL policy 
 - Compare effective row visibility before/after using a local disposable database and SQL assertions before applying any production migration.
 
 **No RLS consolidation migration has been created or applied.** This inventory is the safety specification for the next Phase 2 task; the actual policy rewrite remains blocked on the local fixture/role-matrix regression tests.
+
+
+## Phase 2 — post-fix public production smoke test (2026-11-29)
+
+- GitHub Pages deployment for the RLS inventory handoff commit `bcddcc0bd91f87aba7c0c18a12a6de6b76fc2ace` completed successfully: [run 46311749869](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46311749869). The workflow's dependency install and Vite production build both passed.
+- Read-only browser smoke test report: https://agent.tinyfish.ai/runs/8e55337a-91af-4b4f-9600-2b51a308fe5f.
+- Homepage rendered, and all 10 Quick Access labels/destinations rendered. The test directly verified 16 public routes: `/search`, `/past-questions`, `/academics`, `/library`, `/projects`, `/about`, `/events`, `/news`, `/administrations`, `/executives`, `/alumni`, `/downloads`, `/constitution`, `/contact`, `/gallery`, and `/meetings`. The Quick Access `/reports` destination was also opened and rendered.
+- All 16 directly tested routes rendered non-blank pages; no visible error pages were observed. Reload/back checks passed on the tested routes. Most content areas show intentional empty states because archive records have not yet been populated.
+- No sign-in, form submission, uploads, database writes, or content changes were performed.
+
+This confirms the public frontend remains healthy after the Phase 2 changes. It does not replace Phase 3 authenticated CRUD, Storage upload/download, and RLS role-matrix tests.
