@@ -1,7 +1,7 @@
 # NAMS FUTA Digital Archive — Master Handoff
 
 ## Status
-- Phase: Phase 1 — repository, migration and deployment baseline audit (**COMPLETE; closed 2026-11-29**)
+- Phase: Phase 2 — frontend/backend foundation fixes (**IN PROGRESS; started 2026-11-29**; Phase 1 closed 2026-11-29)
 - Roadmap: Phase 1 audit → Phase 2 foundation fixes → Phase 3 end-to-end QA → Phase 4 archive population → Phase 5 production readiness
 - Original audit date: 2026-10-06; latest continuation: 2026-11-27
 - Repository: `DarealNovaking/NAMS-FUTA`
@@ -1577,3 +1577,49 @@ The following are deliberately transferred to later phases rather than treated a
 
 ### Next phase entry point
 Begin **Phase 2** with a read-only, file-by-file reconciliation of the seven known frontend/backend mismatches, then implement fixes in small reviewed batches with tests. Preserve the current production state until each change is verified locally and its migration/rollback impact is understood.
+
+
+## Phase 2 kickoff — verified contract mismatch audit (2026-11-29)
+
+This is a read-only baseline pass before changing frontend contracts or production policies. Files and live Supabase state were re-read on `main`; no production data, Storage objects, policies, or schema were changed.
+
+### Confirmed findings
+
+1. **Hard-delete UI conflicts with database protection.** The live database has 17 `prevent_hard_delete` triggers. In `src/pages/admin/AdminModulePage.jsx`, generic `remove(row)` attempts a table DELETE before removing linked Storage objects. For file-backed records this order also leaves the object untouched if the DB trigger rejects the row deletion. `src/pages/admin/AdminDocuments.jsx` does the reverse: it removes the Storage object first, then attempts a document DELETE. If the trigger rejects that DELETE, the database record remains but its file has already been removed. Replace these destructive flows with supported soft-archive/status transitions; do not weaken the triggers to make the buttons work.
+   - Files: `src/pages/admin/AdminModulePage.jsx`, `src/pages/admin/AdminDocuments.jsx`.
+
+2. **Media upload bucket and public URL contract disagree.** Generic media records upload every media file to `event-media` (`AdminModulePage.jsx`). Live bucket rules allow images/videos in `event-media`, but `get-public-media-url` version 4 only accepts videos from `event-media` and non-video media from `gallery`. `gallery` allows image/jpeg, image/png and image/webp, with a 10 MB limit; `event-media` allows those image types plus MP4/WebM, with a 100 MB limit. Choose the bucket from media type and validate against the destination bucket before upload; retain exact record/path checks in the Edge Function.
+   - File/function: `src/pages/admin/AdminModulePage.jsx`, Supabase Edge Function `get-public-media-url` v4.
+
+3. **Website-file client allowlist exceeds the Storage bucket allowlist.** The admin client accepts SVG, CSS, JavaScript, JSON, WOFF/WOFF2 and ZIP in addition to PDF/JPEG/PNG/WebP/plain text. Live `website-files` allows only PDF, JPEG, PNG, WebP and plain text, max 50 MB. Some client-accepted uploads therefore fail at Storage. Safest first correction is to make the UI allowlist match the live bucket; consider expanding bucket types only after a separate file-serving/security review.
+   - File: `src/pages/admin/AdminModulePage.jsx`; live bucket `website-files`.
+
+4. **Quick Access settings have both a visibility and shape mismatch.** Live `site_settings.quick_access` is an object with an `items` array; each item uses `path` and `label` (current saved value was inspected read-only). HomePage expects the setting itself to be an array and reads `href`, so it falls back to defaults. The live public SELECT policy allowlist for `site_settings` excludes `quick_access`, so anonymous HomePage queries cannot retrieve it. Align the client to `value.items[].path/label` and add only the intended public-read key to the allowlist through a reviewed migration.
+   - File: `src/pages/HomePage.jsx`; live policy: `public read public site settings`.
+
+5. **Site Settings save UI is incompatible with the intentional database security boundary.** `src/pages/admin/AdminSettings.jsx` directly upserts all settings from the browser. Live `site_settings` has only the public SELECT policy and no client-facing INSERT/UPDATE/DELETE policy. Migration `20261010140744_protect_site_identity_from_content_admins.sql` explicitly drops the old admin-manage policy and documents that no client-facing admin role should write these settings. Do not re-add a broad RLS write policy. If editing is required, implement a dedicated JWT-authenticated Edge Function with explicit role and per-key authorization (including protection of site identity) and call that function from the UI; otherwise make the current read-only state explicit.
+   - Files: `src/pages/admin/AdminSettings.jsx`, migration `20261010140744_protect_site_identity_from_content_admins.sql`.
+
+6. **Event archive state is not synchronized with the public RLS predicate.** Admin event config exposes `status: draft | published | archived`, but does not set `archived_at` or `archived_by`. Live public event SELECT policy requires `archived_at IS NULL` and excludes only draft/unpublished statuses. An event changed to status `archived` while `archived_at` remains NULL can still satisfy the public policy. Archive action must set timestamp and actor together; unarchive/publish must deliberately clear archive metadata under an authorized transition.
+   - File: `src/pages/admin/AdminModulePage.jsx`; live policy: `read published events`.
+
+7. **Storage deletion is not a safe record lifecycle.** The two admin paths have opposite failure modes (database-first generic modules vs storage-first documents) while hard-delete protection blocks ordinary deletion. Adopt soft archive and retain original file objects; any later purge must be a separate super-admin-only, explicitly confirmed retention workflow with recovery considerations.
+   - Files: `src/pages/admin/AdminModulePage.jsx`, `src/pages/admin/AdminDocuments.jsx`.
+
+### Verified live Storage constraints
+- `event-media`: private; 100 MB; JPEG, PNG, WebP, MP4, WebM.
+- `gallery`: private; 10 MB; JPEG, PNG, WebP.
+- `website-files`: private; 50 MB; PDF, JPEG, PNG, WebP, plain text.
+
+### Phase 2 implementation order
+1. Fix record lifecycle first: archive/status transitions, no automatic Storage deletion, and clear UI semantics. Keep the existing hard-delete protection.
+2. Fix media bucket selection and file validation against the actual target bucket; verify the Edge Function's accepted record/bucket/path combinations.
+3. Align website-file MIME types with the live bucket allowlist.
+4. Align Quick Access JSON parsing and expose only the intended public key via a reviewed migration.
+5. Decide and implement a secure settings write workflow. Preserve the intentional no-client-write policy; do not create a broad RLS write policy.
+6. Add/adjust focused automated checks and run clean install/build. Phase 3 will exercise authenticated workflows against a safe test environment.
+
+### Deployment checkpoint
+- The Phase 1 closure handoff commit `ec890fa60802172aafa67e1aae344dc3d68202b1` was deployed successfully by GitHub Pages run [46309485423](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46309485423).
+
+**Phase 2 remains IN PROGRESS.** This pass establishes the verified baseline; no Phase 2 fixes have yet been deployed.
