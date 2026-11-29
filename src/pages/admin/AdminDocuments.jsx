@@ -326,7 +326,7 @@ export default function AdminDocuments() {
       setError(result.error.message);
       return;
     }
-    await logActivity(status === 'published' ? 'publish' : 'archive', row.id, { title: row.title, status });
+    await logActivity(status === 'published' ? 'publish' : status === 'draft' ? 'restore' : 'archive', row.id, { title: row.title, status });
     await load();
   }
 
