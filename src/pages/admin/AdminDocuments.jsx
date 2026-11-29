@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, FileText, Loader2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { Archive, Check, FileText, Loader2, Pencil, Plus, RotateCcw, Search, Upload, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getCurrentProfile } from '../../lib/auth';
 
@@ -319,29 +319,6 @@ export default function AdminDocuments() {
     }
   }
 
-  async function remove(row) {
-    const message = row.file_path
-      ? `Delete “${row.title}” and its stored file? This cannot be undone.`
-      : `Delete “${row.title}”? This cannot be undone.`;
-    if (!window.confirm(message)) return;
-
-    setError('');
-    setNotice('');
-    try {
-      if (row.file_path) {
-        const storageError = await removeStorageFile(row.file_path);
-        if (storageError) throw new Error(`The document file could not be removed, so the database record was kept: ${storageError.message}`);
-      }
-
-      const result = await supabase.from('documents').delete().eq('id', row.id);
-      if (result.error) throw result.error;
-      await logActivity('delete', row.id, { title: row.title, file_path: row.file_path || null });
-      await load();
-    } catch (err) {
-      setError(err?.message || 'Could not delete document.');
-    }
-  }
-
   async function changeStatus(row, status) {
     setError('');
     const result = await supabase.from('documents').update({ status }).eq('id', row.id);
@@ -406,7 +383,7 @@ export default function AdminDocuments() {
                       <button title="Edit" onClick={() => openEdit(row)}><Pencil size={15} /></button>
                       {row.status !== 'published' && <button title="Publish" onClick={() => changeStatus(row, 'published')}><Check size={15} /></button>}
                       {row.status === 'published' && <button title="Archive" onClick={() => changeStatus(row, 'archived')}><X size={15} /></button>}
-                      <button title="Delete" onClick={() => remove(row)}><Trash2 size={15} /></button>
+                      {row.status === 'archived' ? <button title="Restore as draft" onClick={() => changeStatus(row, 'draft')}><RotateCcw size={15} /></button> : <button title="Archive" onClick={() => changeStatus(row, 'archived')}><Archive size={15} /></button>}
                     </div>
                   </td>
                 </tr>
