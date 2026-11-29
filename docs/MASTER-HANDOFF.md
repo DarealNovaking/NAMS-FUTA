@@ -1687,3 +1687,27 @@ Latest security/performance advisor checks were rerun after the Quick Access mig
 4. Defer unused-index decisions until representative data and query plans exist.
 
 The handoff update commit `d20d72b685a1dd6e755731e22e43f620207f7481` deployed successfully via GitHub Pages run [46310931781](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46310931781).
+
+
+## Phase 2 — activity log RLS init-plan fix (2026-11-29)
+
+### Change
+- Added `supabase/migrations/20261129211808_phase2_activity_logs_rls_initplan.sql`.
+- Replaced the `users insert own activity logs` policy with the same role and same ownership check, using `user_id = (select auth.uid())` so the auth function is evaluated as an init-plan value.
+- The policy remains INSERT-only and applies only to `authenticated`; it does not grant reads, updates, deletes, or writes on behalf of other users.
+- Applied the migration to production through the Supabase migration tool. Live catalog inspection confirms the exact policy predicate is `user_id = ( SELECT auth.uid() AS uid)` and the role remains `authenticated`.
+
+### Migration filename reconciliation
+- Supabase recorded the applied version as `20261129211808`; the repository migration file was renamed to that exact version before final verification. No SQL content changed during the filename alignment.
+
+### Verification
+- Clean isolated local replay: [run 46311451997](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46311451997), SUCCESS. The database was recreated from zero and all 16 repository migrations replayed; the local migration ledger ended at `20261129211808`.
+- Production remote verification: [run 46311553947](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46311553947), SUCCESS. Local and remote migration versions matched at `20261129211808`; `supabase db push --dry-run` reported `Remote database is up to date.` No production db push was executed.
+- GitHub Pages deployment for the repository state containing the version-aligned migration: [run 46311404877](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46311404877), SUCCESS.
+
+### Advisor result after the change
+- The performance advisor no longer reports the `auth_rls_initplan` warning on `activity_logs`.
+- Remaining performance findings: 57 multiple-permissive-policy warnings and 78 unused-index INFO findings. The multiple-policy findings need a separate per-table policy design and regression review; the unused-index notices should be reassessed after Phase 4 data population and representative query-plan measurements. No indexes or other policies were changed in this step.
+- Security advisor still reports one warning: leaked-password protection is disabled. This is a separate Auth configuration setting and has not been changed.
+
+**Phase 2 remains IN PROGRESS.** The activity-log policy optimization is deployed and verified. Next, audit the overlapping admin/public SELECT policies in detail and prepare a table-by-table consolidation proposal; do not apply a broad policy rewrite without proving that public/student visibility and admin access to unpublished/archived rows are preserved.
