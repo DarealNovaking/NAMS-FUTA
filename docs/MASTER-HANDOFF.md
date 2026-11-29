@@ -1430,3 +1430,28 @@ Expected result: local and remote histories show the same 14 versions (12 recove
 - The Supabase project is accessible through the connected Supabase account used for the successful live checks. No need to request credentials from the user.
 
 **Phase 1 remains IN PROGRESS.** Production remains unchanged by this audit.
+
+
+## Phase 1 continuation — lockfile workflow dispatched (2026-11-29)
+
+### Lockfile workflow
+- GitHub browser connection confirmed for `github.com`.
+- Manually dispatched `Generate and verify npm lockfile` on `main` using the exact confirmation `GENERATE_NAMS_LOCKFILE`.
+- Workflow run #1: https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46304272174
+- Result: **success**. Generated and committed `package-lock.json`; `npm ci` verification passed; production Vite build passed; workflow successfully triggered the GitHub Pages deployment.
+- Verified `package-lock.json` exists on `main`; blob SHA `738a685b214588f0708df2f7af093085fe23ac1f`; fetched content length 64,118 characters.
+- The follow-on Pages deployment run #46304316485 was observed in progress at the time of this note: https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46304316485. Recheck its terminal result and production URL before closing this item.
+- The lockfile workflow's own run completed successfully; this does not yet establish that the separate Pages deployment completed.
+
+### Next execution steps
+- [x] Dispatch lockfile workflow with exact confirmation.
+- [x] Verify generated lockfile exists on `main`.
+- [x] Verify clean `npm ci` and production build steps passed.
+- [ ] Verify follow-on GitHub Pages deployment run #46304316485 completes successfully and inspect live production.
+- [ ] Confirm the two required migration-repair repository secrets exist (names only; never read or expose values).
+- [ ] Immediately before migration repair, rerun complete read-only checks for all expected Batch 7/8 effects.
+- [ ] Dispatch guarded migration-history repair with exact confirmation only after prerequisites pass.
+- [ ] Verify remote migration ledger has 14 entries and dry-run reports no pending migrations.
+- [ ] Complete isolated clean-environment migration replay and Phase 1 closure review.
+
+**Phase 1 remains IN PROGRESS.** The lockfile workflow did not change the production database.
