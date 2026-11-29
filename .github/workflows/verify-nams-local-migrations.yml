@@ -1,0 +1,51 @@
+name: Verify NAMS migrations in isolated local Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type RUN_LOCAL_MIGRATION_REPLAY to confirm an isolated local replay
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    name: Clean local migration replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate confirmation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ inputs.confirmation }}" = "RUN_LOCAL_MIGRATION_REPLAY" || {
+            echo "Confirmation did not match; refusing to start the local replay."
+            exit 1
+          }
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Initialize isolated local Supabase configuration
+        run: supabase init --force
+
+      - name: Start local Supabase services
+        run: supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,postgres-meta,supavisor
+
+      - name: Recreate local database and replay every migration from zero
+        run: supabase db reset --local --no-seed
+
+      - name: Verify local migration ledger
+        run: supabase migration list --local
+
+      - name: Stop local Supabase services
+        if: always()
+        run: supabase stop --no-backup
