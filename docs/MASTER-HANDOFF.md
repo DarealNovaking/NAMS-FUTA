@@ -1494,3 +1494,18 @@ Expected result: local and remote histories show the same 14 versions (12 recove
 - The connected Supabase toolset supports SQL/migration application and migration listing, but does not expose the metadata-only `supabase migration repair` operation. Do not emulate this by directly editing `supabase_migrations.schema_migrations` with raw SQL.
 - The guarded GitHub Actions repair workflow still requires `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` as repository Actions secrets. Next: user configures these two secrets (values must never be shared in chat), then re-run the full Batch 7/8 effect verification immediately before dispatch and run the guarded repair. If user does not want to add these secrets, stop and agree on a different safe supported route; do not dispatch the workflow or alter production migration history.
 - Phase 1 remains IN PROGRESS.
+
+
+## Phase 1 continuation — migration history successfully reconciled (2026-11-29)
+
+- User confirmed both required GitHub Actions secrets were added. Secret values were not read or exposed.
+- Dispatched guarded workflow run #1: [46308192217](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46308192217). GitHub Actions result: SUCCESS.
+- Workflow validated both secrets and the hard-coded target project ref `amswykapebeevhstmvii`; Supabase CLI linked the exact NAMS production project.
+- Before repair, remote migration history showed 12 entries and local-only Batch 7/8 versions `20261006150000` and `20261006160000`.
+- Metadata-only `supabase migration repair ... --status applied` succeeded for Batch 7 and Batch 8. No migration SQL was executed by the repair step.
+- After repair, the CLI migration list showed all 14 local migrations matched by remote versions.
+- `supabase db push --dry-run --remote=...` passed and reported: `Remote database is up to date.` No ordinary `db push` was run.
+- Independently rechecked live Supabase migration listing via the existing Supabase integration: 14 entries, including Batch 7 and Batch 8. Project remains `ACTIVE_HEALTHY`, Postgres 17.6.1.
+- Latest GitHub Pages deployment for the same handoff commit `693742e252f1b11608ec3bf72ff5620266f9f455` completed SUCCESS: [run 46304966474](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46304966474).
+- Note: Supabase CLI v3.0.0 emitted a non-fatal notice that `supabase link` ignores the `--password` option. Link, repair, verification, and dry-run all completed successfully; CLI also noted v3.4.0 is available. Consider updating/pinning the workflow CLI version in a separate maintenance change.
+- Phase 1 migration-history and deployment checks are now passed. Phase 1 remains IN PROGRESS pending isolated clean-environment migration replay / final end-to-end smoke-test evidence. Do not claim full Phase 1 closure until these checks are completed or explicitly accepted as a documented blocker.
