@@ -43,6 +43,9 @@ jobs:
       - name: Recreate local database and replay every migration from zero
         run: supabase db reset --local --no-seed
 
+      - name: Run pgTAP database regression checks
+        run: supabase test db
+
       - name: Verify local migration ledger
         run: supabase migration list --local
 
