@@ -1837,3 +1837,12 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Corrected the candidate migration in commit `b48268097c535ea3a33b782131cae27d01cd87c3` to `SET ROLE supabase_admin`, change that role's own default privileges, then `RESET ROLE`. This must be verified by a fresh clean local replay; do not apply remotely based only on the SQL edit.
 
 - Fresh verification of the corrected migration is running as [run 46379124135](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46379124135), at commit `8674a30d1a40e90eb643388c30a4997b7cb2cbf3`. It is currently in the isolated Supabase service-start stage; no result is recorded yet.
+
+
+## Phase 2 — corrected table-privilege candidate after role-ownership verification (2026-11-30)
+
+- Investigated failed local run [46379124135](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46379124135). The failure is not an SQL syntax issue: the migration connection is `postgres`, which is not a member of `supabase_admin`; PostgreSQL rejects `SET ROLE supabase_admin`. Migration replay stopped at the candidate privilege migration, so pgTAP did not run. No production change occurred.
+- Read-only production inspection confirms the current connection is non-superuser `postgres`; default table ACLs exist separately for `postgres` and `supabase_admin`. The postgres migration role can alter its own default privileges, but cannot alter the supabase_admin defaults through ordinary DDL.
+- Corrected candidate migration in commit `be15be4f7976081f50dbf759a71dce1377fe0fbf`: revoke TRUNCATE/REFERENCES/TRIGGER from existing public tables and remove those privileges from future tables created by postgres. Removed the unsupported SET ROLE operation.
+- Updated `phase2_table_privileges.test.sql` in commit `30828d4b5b69b2623c1991a6a8aeeb475dfe68c7` to assert the postgres default ACL is hardened and explicitly report the still-unmodified supabase_admin default ACL as a known follow-up risk. It also checks RLS, current-table privilege removal, anonymous download telemetry INSERT, and authenticated RLS-governed DML preservation.
+- This candidate remains unverified and has not been applied to production. A fresh clean local replay + all pgTAP suites is required. Even if it passes, the supabase_admin future-table default ACL limitation remains open and must not be described as fully resolved.
