@@ -46,7 +46,21 @@ jobs:
       - name: Run pgTAP database regression checks
         run: supabase test db
 
-      - name: Verify local migration ledger
+      - name: Verify baseline local migration ledger
+        run: supabase migration list --local
+
+      - name: Add candidate RLS migration to isolated replay only
+        run: |
+          set -euo pipefail
+          cp supabase/candidate-migrations/20261130110000_phase2_rls_policy_consolidation.sql supabase/migrations/20261130110000_phase2_rls_policy_consolidation.sql
+
+      - name: Recreate isolated database with candidate RLS migration
+        run: supabase db reset --local --no-seed
+
+      - name: Verify candidate RLS migration against post-migration role matrix
+        run: supabase test db supabase/candidate-tests
+
+      - name: Verify candidate local migration ledger
         run: supabase migration list --local
 
       - name: Stop local Supabase services
