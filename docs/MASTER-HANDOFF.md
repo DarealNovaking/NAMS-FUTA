@@ -1787,3 +1787,6 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - These are schema/policy-inventory guardrails, **not yet the full behavioral role matrix**. The next test layer must create disposable auth/profile fixtures and exercise actual row visibility and write outcomes for anon, student, active admin, super-admin and inactive admin, including joined event/meeting document cases. Do not apply the policy consolidation before that suite passes.
 - Read-only production inspection also showed broad table-level DML grants to `anon` and `authenticated` on reviewed tables; RLS currently supplies the row-level gate. Do not revoke or alter grants blindly: first compare intended frontend operations and effective privileges, then add explicit privilege assertions to the test plan.
 - No production schema, policy, grant, or data changes were made in this step.
+
+
+- The updated isolated replay + pgTAP workflow was dispatched on 2026-11-30: [run 46377091840](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46377091840). At handoff update time it was still starting the local Supabase services; the pgTAP step had not yet run. Verify the final workflow conclusion and inspect pgTAP output before treating the new suite as passing.
