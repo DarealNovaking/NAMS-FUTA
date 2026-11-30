@@ -1772,3 +1772,18 @@ These tables still need an explicit admin SELECT policy if the broad ALL policy 
 - No sign-in, form submission, uploads, database writes, or content changes were performed.
 
 This confirms the public frontend remains healthy after the Phase 2 changes. It does not replace Phase 3 authenticated CRUD, Storage upload/download, and RLS role-matrix tests.
+
+
+## Phase 2 — pgTAP baseline guardrails added (2026-11-30)
+
+- Added `supabase/tests/phase2_rls_baseline.test.sql` with six pgTAP metadata assertions covering:
+  - RLS enabled on all 17 tables in the policy review.
+  - The 15 broad admin ALL policies retain role predicates in both USING and WITH CHECK.
+  - The six command-specific admin policies for courses/sessions retain role predicates.
+  - `public.current_role()` remains STABLE SECURITY DEFINER.
+  - The 14 reviewed `prevent_hard_delete` triggers remain present.
+  - The activity-log own-insert policy retains its init-plan `(select auth.uid())` check.
+- Updated `.github/workflows/verify-nams-local-migrations.yml` to run `supabase test db` after a clean local migration replay. This remains isolated from production.
+- These are schema/policy-inventory guardrails, **not yet the full behavioral role matrix**. The next test layer must create disposable auth/profile fixtures and exercise actual row visibility and write outcomes for anon, student, active admin, super-admin and inactive admin, including joined event/meeting document cases. Do not apply the policy consolidation before that suite passes.
+- Read-only production inspection also showed broad table-level DML grants to `anon` and `authenticated` on reviewed tables; RLS currently supplies the row-level gate. Do not revoke or alter grants blindly: first compare intended frontend operations and effective privileges, then add explicit privilege assertions to the test plan.
+- No production schema, policy, grant, or data changes were made in this step.
