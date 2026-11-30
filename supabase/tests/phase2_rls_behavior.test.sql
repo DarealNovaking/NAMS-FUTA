@@ -138,7 +138,7 @@ reset role;
 set local role anon;
 select set_config('request.jwt.claim.sub','',true);
 select throws_ok(
- $insert into public.events(id,title,status) values ('b0000000-0000-4000-8000-000000000001','Anon write attempt','upcoming')$,
+ 'insert into public.events(id,title,status) values (''b0000000-0000-4000-8000-000000000001'',''Anon write attempt'',''upcoming'')',
  '42501', null, 'anonymous users cannot insert events'
 );
 reset role;
@@ -146,7 +146,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select throws_ok(
- $insert into public.events(id,title,status) values ('b0000000-0000-4000-8000-000000000002','Student write attempt','upcoming')$,
+ 'insert into public.events(id,title,status) values (''b0000000-0000-4000-8000-000000000002'',''Student write attempt'',''upcoming'')',
  '42501', null, 'students cannot insert events'
 );
 reset role;
@@ -154,7 +154,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select lives_ok(
- $insert into public.events(id,title,status) values ('b0000000-0000-4000-8000-000000000003','Admin permitted write','upcoming')$,
+ 'insert into public.events(id,title,status) values (''b0000000-0000-4000-8000-000000000003'',''Admin permitted write'',''upcoming'')',
  'active admin retains event insert permission'
 );
 reset role;
@@ -162,7 +162,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 select lives_ok(
- $insert into public.events(id,title,status) values ('b0000000-0000-4000-8000-000000000004','Super-admin permitted write','upcoming')$,
+ 'insert into public.events(id,title,status) values (''b0000000-0000-4000-8000-000000000004'',''Super-admin permitted write'',''upcoming'')',
  'active super-admin retains event insert permission'
 );
 reset role;
