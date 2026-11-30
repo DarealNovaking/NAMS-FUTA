@@ -1855,3 +1855,11 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Expanded `phase2_rls_behavior.test.sql` in commit `3c8fc0a5e5bad97cedcbfeff7ed5cdaad681bb36` from 33 to 37 assertions. New checks cover student UPDATE denial, active-admin UPDATE allowance, active-admin hard-delete denial by `prevent_hard_delete()`, and super-admin hard-delete bypass. These are not yet verified; dispatch a fresh clean replay + pgTAP run.
 - Live inspection confirms `prevent_hard_delete()` permits database/service roles and active super-admin only; regular admin hard delete raises SQLSTATE 42501 and must continue to use archive semantics.
 - Next: verify the expanded role/write matrix, then build a before/after policy-equivalence harness in a disposable database before authoring any RLS consolidation migration. No production policy/grant changes without that evidence and explicit approval.
+
+
+## Phase 2 — UPDATE denial assertion corrected after pgTAP run (2026-11-30)
+
+- Expanded clean replay run [46382161606](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46382161606) completed with a pgTAP failure in behavioral assertion 34. Migration replay and database reset succeeded; baseline (6) and table-privilege (9) suites passed. The behavioral suite had 36/37 passing assertions.
+- The failed test expected a student UPDATE to raise SQLSTATE 42501. Under the current table grants plus RLS UPDATE policy, PostgreSQL silently affects zero rows when the student's target row is not visible/updatable; it does not raise an exception. This is expected RLS behavior, not evidence that the student update succeeded.
+- Corrected the assertion to execute the UPDATE in a CTE and assert that the number of returned/updated rows is zero. The active-admin UPDATE allowance and regular-admin/super-admin hard-delete trigger tests remain unchanged.
+- Correction committed as `f6f8ac18ad316a8d3e16e3b8ea10aaa655a709f9`. A fresh clean migration replay + all pgTAP suites is required before accepting the expanded 52-assertion suite. No production changes occurred.
