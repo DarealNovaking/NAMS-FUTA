@@ -1790,3 +1790,11 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 
 
 - The updated isolated replay + pgTAP workflow was dispatched on 2026-11-30: [run 46377091840](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46377091840). At handoff update time it was still starting the local Supabase services; the pgTAP step had not yet run. Verify the final workflow conclusion and inspect pgTAP output before treating the new suite as passing.
+
+
+## Phase 2 — Behavioural RLS role matrix added (2026-11-30)
+
+- Added `supabase/tests/phase2_rls_behavior.test.sql` with disposable auth/profile fixtures for a student, active admin, active super-admin and inactive admin; all fixtures and test records are rolled back.
+- The test exercises anonymous and authenticated row visibility for events, documents, event-document joins, announcements, alumni, projects, media, courses and sessions. It explicitly checks archived, draft, unpublished, expired and student-only cases, and verifies that an inactive admin falls back to student-level visibility.
+- No production records or policies were touched. This is a read-only visibility regression suite; write-denial/allowance assertions and meeting-document join fixtures remain to be added after this first run passes.
+- Dispatched isolated migration replay + pgTAP run [46377613536](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46377613536). Check its pgTAP output before accepting the behavioral suite.
