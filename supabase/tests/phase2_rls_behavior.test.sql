@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(33);
+select plan(37);
 
 -- Disposable identities. Auth trigger creates student profiles; elevate only
 -- the dedicated fixtures after creation. Everything rolls back at the end.
@@ -164,6 +164,36 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003'
 select lives_ok(
  'insert into public.events(id,title,status) values (''b0000000-0000-4000-8000-000000000004'',''Super-admin permitted write'',''upcoming'')',
  'active super-admin retains event insert permission'
+);
+reset role;
+
+
+-- UPDATE and DELETE permission boundaries, including the hard-delete guard.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select throws_ok(
+ 'update public.events set title=''Student changed'' where id=''20000000-0000-4000-8000-000000000001''',
+ '42501', null, 'student cannot update event records'
+);
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select lives_ok(
+ 'update public.events set title=''Admin updated'' where id=''20000000-0000-4000-8000-000000000001''',
+ 'active admin retains event update permission'
+);
+select throws_ok(
+ 'delete from public.events where id=''20000000-0000-4000-8000-000000000003''',
+ '42501', null, 'admin hard delete remains blocked by preservation trigger'
+);
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select lives_ok(
+ 'delete from public.events where id=''20000000-0000-4000-8000-000000000003''',
+ 'super-admin retains the explicitly permitted hard-delete bypass'
 );
 reset role;
 
