@@ -1829,3 +1829,5 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 
 - Corrected expanded behavioral suite passed on isolated run [46378579734](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46378579734): clean replay succeeded and both pgTAP files passed **39 assertions total** (6 baseline + 33 behavioral). The earlier run's failure was solely malformed SQL string quoting in the test harness; the corrected write assertions executed successfully.
 - This run preceded the staged table-privilege migration and its new test file. A separate clean replay is required to verify that candidate migration and all three pgTAP files together.
+
+- Candidate-migration verification dispatched on `main`: [run 46378888912](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46378888912), using commit `ad0e9fcde76dd015ef5d56b7f422953183fd6d31` (which includes the staged migration and privilege test). At the latest check, GitHub Actions was still starting isolated local Supabase services; candidate migration replay and the three-file pgTAP suite had not yet completed.
