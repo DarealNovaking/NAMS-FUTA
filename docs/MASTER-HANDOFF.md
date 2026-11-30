@@ -1798,3 +1798,12 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - The test exercises anonymous and authenticated row visibility for events, documents, event-document joins, announcements, alumni, projects, media, courses and sessions. It explicitly checks archived, draft, unpublished, expired and student-only cases, and verifies that an inactive admin falls back to student-level visibility.
 - No production records or policies were touched. This is a read-only visibility regression suite; write-denial/allowance assertions and meeting-document join fixtures remain to be added after this first run passes.
 - Dispatched isolated migration replay + pgTAP run [46377613536](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46377613536). Check its pgTAP output before accepting the behavioral suite.
+
+
+## Phase 2 — first behavioural RLS run passed; expanded matrix queued (2026-11-30)
+
+- Isolated migration replay + pgTAP run [46377613536](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46377613536) completed successfully. All 16 migrations replayed from zero; both test files passed: **26 assertions, 0 failures**.
+- The first behavioural suite verified anon/student/admin/inactive-admin visibility for events, documents, event-document links, announcements, alumni, projects, media, courses and sessions. The baseline metadata suite also passed all six assertions.
+- Expanded `supabase/tests/phase2_rls_behavior.test.sql` to 33 assertions. Added active super-admin visibility checks; public/admin meeting and meeting-document visibility checks; and event INSERT checks proving anon/student denial and active admin/super-admin allowance.
+- Expanded tests are isolated and rollback their fixtures. No production schema, policy, grant, or archive data was changed.
+- Next verification: run the clean local migration replay and pgTAP suite again. If successful, continue with UPDATE/DELETE behavior and policy-equivalence checks; do not create or apply a production RLS consolidation migration until the complete regression matrix passes.
