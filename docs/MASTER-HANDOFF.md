@@ -1868,3 +1868,12 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Follow-up run [46382739342](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46382739342) exposed a second test-harness issue: pgTAP's `is()` wrapper cannot contain a data-modifying CTE in its scalar subquery (PostgreSQL error: WITH clause containing a data-modifying statement must be at the top level). The test did not report an RLS assertion failure; it aborted while parsing/executing the wrapper.
 - Corrected the student UPDATE check again: execute the UPDATE as a top-level statement under the student JWT, then assert the protected event title remains unchanged. This directly verifies the effective security outcome without depending on affected-row diagnostics or a data-modifying CTE inside a pgTAP function argument.
 - Current test correction commit: `a94689e590584f5950e0901fea00bd96e7f3466f`. The 37-assertion behavioral suite remains unverified until the next clean replay + pgTAP run. No production changes occurred.
+
+
+## Phase 2 — expanded RLS and table-privilege regression suite passed (2026-11-30)
+
+- Clean isolated replay + pgTAP run [46383510944](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46383510944) completed successfully on commit `721c5964f89fee58c113cd812ef0fe23ecd619f8`.
+- All 16 migrations replayed from a fresh local database. All three pgTAP suites passed: **52 assertions, 0 failures** (6 baseline + 37 behavioral + 9 table-privilege assertions). The migration ledger verification and local service shutdown also passed.
+- The student UPDATE regression check now executes as a top-level statement and verifies the protected event title remains unchanged under the student's JWT. Active-admin UPDATE allowance, regular-admin hard-delete denial, and super-admin hard-delete bypass checks also passed.
+- The candidate privilege migration is still repository-only and has not been applied to production. The known `supabase_admin` future-table default ACL limitation remains open.
+- Next task: build a disposable-database before/after RLS policy-equivalence harness. Capture the effective visible row-ID sets for anon, student, active admin, active super-admin and inactive admin across all affected tables before and after any proposed consolidation; include joined event/meeting document cases and write/trigger behavior. Do not create or apply the production RLS consolidation migration until equivalence assertions pass. No production database changes were made by this run.
