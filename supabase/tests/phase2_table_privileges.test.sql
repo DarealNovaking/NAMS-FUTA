@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 select ok(
   not exists (
@@ -49,10 +49,23 @@ select ok(
     select 1 from pg_default_acl d
     cross join lateral aclexplode(d.defaclacl) a
     where d.defaclnamespace='public'::regnamespace and d.defaclobjtype='r'
+      and d.defaclrole='postgres'::regrole
       and a.grantee in ('anon'::regrole,'authenticated'::regrole)
       and a.privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')
   ),
-  'future public tables do not inherit dangerous API privileges'
+  'future public tables created by postgres do not inherit dangerous API privileges'
+);
+
+select ok(
+  exists (
+    select 1 from pg_default_acl d
+    cross join lateral aclexplode(d.defaclacl) a
+    where d.defaclnamespace='public'::regnamespace and d.defaclobjtype='r'
+      and d.defaclrole='supabase_admin'::regrole
+      and a.grantee in ('anon'::regrole,'authenticated'::regrole)
+      and a.privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')
+  ),
+  'unmodifiable supabase_admin default ACL remains explicitly visible as a follow-up risk'
 );
 
 select ok(
