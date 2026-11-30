@@ -1818,3 +1818,10 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 
 
 - Expanded test run [46378232365](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46378232365): clean migration replay passed, but pgTAP stopped on a SQL syntax error in the four new `throws_ok`/`lives_ok` query arguments (the generated file contained malformed dollar-quoted strings). The first 29 assertions executed without reported assertion failures; four write checks did not execute. Replaced those arguments with ordinary escaped SQL string literals in commit `df7c4ca31d12024f43dd9376c7ef1e83d368c240`. This is a test-harness correction only; rerun before marking expanded tests passed.
+
+
+## Phase 2 — staged table-privilege hardening candidate (2026-11-30)
+
+- Added candidate migration `supabase/migrations/20261130100000_phase2_restrict_public_table_privileges.sql`. It revokes only `TRUNCATE`, `REFERENCES`, and `TRIGGER` from `anon` and `authenticated` on existing public tables and from future public tables created by `postgres` or `supabase_admin`. It intentionally leaves SELECT and existing RLS-governed DML privileges intact, including anonymous INSERT for `download_logs` telemetry.
+- Added `supabase/tests/phase2_table_privileges.test.sql` with eight assertions for RLS coverage, removal of dangerous current/future privileges, and preservation of intended download telemetry and authenticated DML privileges.
+- This is a candidate migration in the repository only. It has **not** been applied to production. The next clean local replay must verify migration compatibility and all pgTAP suites before any remote migration verification or production approval request.
