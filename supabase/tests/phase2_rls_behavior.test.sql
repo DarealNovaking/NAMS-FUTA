@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(33);
 
 -- Disposable identities. Auth trigger creates student profiles; elevate only
 -- the dedicated fixtures after creation. Everything rolls back at the end.
@@ -61,6 +61,15 @@ insert into public.sessions(id,name,archived_at) values
  ('90000000-0000-4000-8000-000000000001','PGTAP-ACTIVE',null),
  ('90000000-0000-4000-8000-000000000002','PGTAP-ARCHIVED',now());
 
+
+insert into public.meetings(id,year,meeting_type,title,archived_at) values
+ ('a0000000-0000-4000-8000-000000000001',2026,'executive','Visible meeting',null),
+ ('a0000000-0000-4000-8000-000000000002',2025,'congress','Archived meeting',now());
+
+insert into public.meeting_documents(meeting_id,document_type,document_id) values
+ ('a0000000-0000-4000-8000-000000000001','minutes','30000000-0000-4000-8000-000000000001'),
+ ('a0000000-0000-4000-8000-000000000001','agenda','30000000-0000-4000-8000-000000000002');
+
 -- Anonymous baseline
 set local role anon;
 select set_config('request.jwt.claim.sub','',true);
@@ -99,6 +108,63 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
 select is((select count(*)::int from public.events where id::text like '20000000-%'),1,'inactive admin does not inherit admin visibility');
+reset role;
+
+
+-- Active super-admin must retain the same moderation visibility as admin.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select is((select count(*)::int from public.events where id::text like '20000000-%'),3,'active super-admin sees archived and draft events');
+select is((select count(*)::int from public.documents where id::text like '30000000-%'),3,'active super-admin sees all fixture documents');
+select is((select count(*)::int from public.announcements where id::text like '40000000-%'),4,'active super-admin sees expired, unpublished and archived announcements');
+select is((select count(*)::int from public.projects where id::text like '60000000-%'),3,'active super-admin sees archived projects');
+select is((select count(*)::int from public.courses where id::text like '80000000-%'),2,'active super-admin sees archived courses');
+reset role;
+
+-- Meeting visibility and the linked-document visibility boundary.
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select is((select count(*)::int from public.meetings where id::text like 'a0000000-%'),1,'anon sees only non-archived meetings');
+select is((select count(*)::int from public.meeting_documents md join public.meetings m on m.id=md.meeting_id where m.id='a0000000-0000-4000-8000-000000000001'),1,'anon sees only meeting links to public published documents');
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select is((select count(*)::int from public.meetings where id::text like 'a0000000-%'),2,'active admin sees archived meetings');
+select is((select count(*)::int from public.meeting_documents md join public.meetings m on m.id=md.meeting_id where m.id='a0000000-0000-4000-8000-000000000001'),2,'active admin sees public and student meeting-document links');
+reset role;
+
+-- Verify the existing event INSERT policy: anon/student denied, active admin roles allowed.
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select throws_ok(
+ $insert into public.events(id,title,status) values ('b0000000-0000-4000-8000-000000000001','Anon write attempt','upcoming')$,
+ '42501', null, 'anonymous users cannot insert events'
+);
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select throws_ok(
+ $insert into public.events(id,title,status) values ('b0000000-0000-4000-8000-000000000002','Student write attempt','upcoming')$,
+ '42501', null, 'students cannot insert events'
+);
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select lives_ok(
+ $insert into public.events(id,title,status) values ('b0000000-0000-4000-8000-000000000003','Admin permitted write','upcoming')$,
+ 'active admin retains event insert permission'
+);
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select lives_ok(
+ $insert into public.events(id,title,status) values ('b0000000-0000-4000-8000-000000000004','Super-admin permitted write','upcoming')$,
+ 'active super-admin retains event insert permission'
+);
 reset role;
 
 select * from finish();
