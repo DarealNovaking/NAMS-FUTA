@@ -1807,3 +1807,11 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Expanded `supabase/tests/phase2_rls_behavior.test.sql` to 33 assertions. Added active super-admin visibility checks; public/admin meeting and meeting-document visibility checks; and event INSERT checks proving anon/student denial and active admin/super-admin allowance.
 - Expanded tests are isolated and rollback their fixtures. No production schema, policy, grant, or archive data was changed.
 - Next verification: run the clean local migration replay and pgTAP suite again. If successful, continue with UPDATE/DELETE behavior and policy-equivalence checks; do not create or apply a production RLS consolidation migration until the complete regression matrix passes.
+
+
+## Phase 2 — additional live table-grant audit finding (2026-11-30)
+
+- Read-only inspection of all 23 public tables confirmed RLS is enabled, but every table ACL currently grants `anon` and `authenticated` the full table privilege set (`arwdDxtm`), including `TRUNCATE`, `REFERENCES`, and `TRIGGER`. `has_table_privilege` confirms both roles can TRUNCATE all 23 tables. TRUNCATE bypasses row-level policies, so RLS alone does not protect these tables from this operation.
+- Public-schema default table privileges for both object owners `postgres` and `supabase_admin` also grant the same full privilege set to `anon` and `authenticated`; without correcting defaults, newly created tables inherit the exposure.
+- Existing policy inventory shows no anonymous write policy on the reviewed archive tables; `download_logs` intentionally has a public INSERT policy for download telemetry. Therefore any privilege correction must preserve the current SELECT and intended DML behavior, including public download-log insertion, while removing unnecessary TRUNCATE/REFERENCES/TRIGGER privileges and fixing future-object defaults.
+- No production grants/default privileges were changed during this audit. Candidate correction must be staged in a migration, tested against the full local replay and pgTAP suite, and subjected to a final frontend/role privilege review before production application.
