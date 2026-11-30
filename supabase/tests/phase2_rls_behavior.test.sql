@@ -171,9 +171,14 @@ reset role;
 -- UPDATE and DELETE permission boundaries, including the hard-delete guard.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-select throws_ok(
- 'update public.events set title=''Student changed'' where id=''20000000-0000-4000-8000-000000000001''',
- '42501', null, 'student cannot update event records'
+select is(
+ (with changed as (
+   update public.events set title='Student changed'
+   where id='20000000-0000-4000-8000-000000000001'
+   returning 1
+ ) select count(*)::int from changed),
+ 0,
+ 'student UPDATE is blocked by RLS (zero rows affected)'
 );
 reset role;
 
