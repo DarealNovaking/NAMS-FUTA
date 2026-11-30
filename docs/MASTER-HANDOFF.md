@@ -1831,3 +1831,7 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - This run preceded the staged table-privilege migration and its new test file. A separate clean replay is required to verify that candidate migration and all three pgTAP files together.
 
 - Candidate-migration verification dispatched on `main`: [run 46378888912](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46378888912), using commit `ad0e9fcde76dd015ef5d56b7f422953183fd6d31` (which includes the staged migration and privilege test). At the latest check, GitHub Actions was still starting isolated local Supabase services; candidate migration replay and the three-file pgTAP suite had not yet completed.
+
+
+- Candidate privilege migration run [46378888912](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/46378888912) failed during local migration replay (before pgTAP): PostgreSQL rejected `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin` because the migration role was not a member of that owner role. The initial existing-table REVOKE and postgres default-ACL change were in the same migration transaction and therefore rolled back; no production changes occurred.
+- Corrected the candidate migration in commit `b48268097c535ea3a33b782131cae27d01cd87c3` to `SET ROLE supabase_admin`, change that role's own default privileges, then `RESET ROLE`. This must be verified by a fresh clean local replay; do not apply remotely based only on the SQL edit.
