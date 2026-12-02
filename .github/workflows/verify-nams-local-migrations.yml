@@ -7,6 +7,10 @@ on:
         description: Type RUN_LOCAL_MIGRATION_REPLAY to confirm an isolated local replay
         required: true
         type: string
+  push:
+    paths:
+      - ".github/workflows/verify-nams-local-migrations.yml"
+      - "supabase/**"
 
 permissions:
   contents: read
@@ -20,7 +24,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate confirmation
+      - name: Validate manual confirmation
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           set -euo pipefail
