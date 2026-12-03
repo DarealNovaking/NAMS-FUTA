@@ -1,67 +1,31 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, Save, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 const keys=['contact','about_nams','national_body','quick_access','digital_library','download_centre','archive_labels','search_config'];
-
+const defaults={
+  contact:{email:'',phone:'',address:'',social:''},
+  about_nams:{history:'',vision:'',mission:'',organizational_structure:'',national_body_information:'',objectives:[],core_values:[],past_presidents:[]},
+  national_body:{name:'',website:'',email:'',address:''},
+  quick_access:{items:[]},
+  digital_library:{categories:[]},
+  download_centre:{categories:[]},
+  archive_labels:{quick_access:[],digital_library:[],media_categories:[]},
+  search_config:{fields:[]}
+};
+const labels={contact:'Contact details',about_nams:'About NAMS FUTA',national_body:'National body information',quick_access:'Homepage quick links',digital_library:'Digital library categories',download_centre:'Download centre categories',archive_labels:'Archive labels',search_config:'Archive search fields'};
+const fieldLabels={email:'Email address',phone:'Phone number',address:'Office address',social:'Social media link',history:'History',vision:'Vision',mission:'Mission',organizational_structure:'Organisational structure',national_body_information:'National body information',objectives:'Objectives',core_values:'Core values',past_presidents:'Past presidents',name:'Name',website:'Website',items:'Quick links',categories:'Categories',fields:'Searchable fields',quick_access:'Quick access labels',digital_library:'Digital library labels',media_categories:'Media categories'};
+const listFields=new Set(['objectives','core_values','past_presidents','categories','fields','quick_access','digital_library','media_categories']);
+function mergeDefaults(key,value){return {...defaults[key],...(value||{})};}
+function updateAt(source,path,value){if(!path.length)return value;const [head,...tail]=path;return {...source,[head]:tail.length?updateAt(source?.[head]??{},tail,value):value};}
+function lines(value){return Array.isArray(value)?value.join('\n'):'';}
+function QuickLinksEditor({items,onChange}){const rows=Array.isArray(items)?items:[];return <div className="settings-list-editor">{rows.map((item,index)=><div className="settings-list-row" key={index}><label>Link label<input value={item?.label||''} onChange={e=>onChange(rows.map((x,i)=>i===index?{...x,label:e.target.value}:x))} placeholder="e.g. Constitution"/></label><label>Website path<input value={item?.path||''} onChange={e=>onChange(rows.map((x,i)=>i===index?{...x,path:e.target.value}:x))} placeholder="/constitution"/></label><button type="button" className="admin-secondary" onClick={()=>onChange(rows.filter((_,i)=>i!==index))} aria-label="Remove quick link"><Trash2 size={15}/> Remove</button></div>)}<button type="button" className="admin-secondary" onClick={()=>onChange([...rows,{label:'',path:''}])}><Plus size={15}/> Add quick link</button><small>Use a label visitors will recognise and a site path beginning with /.</small></div>}
+function SettingField({name,value,onChange,path=[]}){const label=fieldLabels[name]||name.replaceAll('_',' ');if(name==='items')return <div className="settings-field"><strong>{label}</strong><QuickLinksEditor items={value} onChange={onChange}/></div>;if(listFields.has(name))return <label className="settings-field"><strong>{label}</strong><textarea rows="4" value={lines(value)} onChange={e=>onChange(e.target.value.split('\n').map(x=>x.trim()).filter(Boolean))} placeholder="Enter one item per line"/><small>Enter one item per line. Blank lines are ignored.</small></label>;if(value&&typeof value==='object'&&!Array.isArray(value))return <fieldset className="settings-nested"><legend>{label}</legend>{Object.entries(value).map(([child,val])=><SettingField key={child} name={child} value={val} path={[...path,child]} onChange={next=>onChange({...value,[child]:next})}/>)}</fieldset>;return <label className="settings-field"><strong>{label}</strong>{name==='history'||name==='mission'||name==='vision'||name==='bio'||name==='organizational_structure'||name==='national_body_information'?<textarea rows="3" value={value??''} onChange={e=>onChange(e.target.value)} />:<input value={value??''} onChange={e=>onChange(e.target.value)} />}</label>;}
 export default function AdminSettings(){
   const [values,setValues]=useState({}),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[role,setRole]=useState(null);
-
-  useEffect(()=>{
-    let active=true;
-    (async()=>{
-      try{
-        const {data,error}=await supabase.functions.invoke('admin-site-settings',{body:{action:'get'}});
-        if(!active)return;
-        if(error)throw error;
-        if(data?.error)throw new Error(data.error);
-        const settings=data?.settings||{};
-        setRole(data?.role||null);
-        setValues(Object.fromEntries(keys.map(key=>[key,JSON.stringify(settings[key]??{},null,2)])));
-      }catch(err){
-        if(active)setError(err?.message||'Unable to load site settings. Confirm that you are signed in with an active administrator account.');
-      }finally{
-        if(active)setLoading(false);
-      }
-    })();
-    return ()=>{active=false;};
-  },[]);
-
-  async function save(){
-    setSaving(true);setMessage('');setError('');
-    try{
-      const settings={};
-      for(const key of keys){
-        if(values[key]===undefined)continue;
-        if(key==='site_identity'&&role!=='super_admin')continue;
-        try{
-          settings[key]=JSON.parse(values[key]);
-        }catch{
-          setError(`Invalid JSON in ${key}.`);
-          return;
-        }
-        if(!settings[key]||typeof settings[key]!=='object'||Array.isArray(settings[key])){
-          setError(`${key} must be a JSON object.`);
-          return;
-        }
-      }
-      const {data,error}=await supabase.functions.invoke('admin-site-settings',{body:{action:'save',settings}});
-      if(error)throw error;
-      if(data?.error)throw new Error(data.error);
-      if(data?.success){
-        setMessage(data.auditLogged
-          ? 'Site settings saved and the change was recorded.'
-          : (data.warning||'Settings saved, but audit logging needs administrator attention.'));
-      }else{
-        throw new Error('The settings service returned an unexpected response.');
-      }
-    }catch(err){
-      setError(err?.message||'Unable to save settings.');
-    }finally{
-      setSaving(false);
-    }
-  }
-
+  useEffect(()=>{let active=true;(async()=>{try{const {data,error}=await supabase.functions.invoke('admin-site-settings',{body:{action:'get'}});if(!active)return;if(error)throw error;if(data?.error)throw new Error(data.error);setRole(data?.role||null);setValues(Object.fromEntries(keys.map(key=>[key,mergeDefaults(key,data?.settings?.[key])]))) }catch(err){if(active)setError(err?.message||'Unable to load settings. Confirm that you are signed in with an active administrator account.')}finally{if(active)setLoading(false)}})();return()=>{active=false}},[]);
+  function update(key,path,value){setValues(current=>({...current,[key]:updateAt(current[key],path,value)}));}
+  async function save(){setSaving(true);setMessage('');setError('');try{const settings=Object.fromEntries(keys.map(key=>[key,values[key]??defaults[key]]));const {data,error}=await supabase.functions.invoke('admin-site-settings',{body:{action:'save',settings}});if(error)throw error;if(data?.error)throw new Error(data.error);if(!data?.success)throw new Error('The settings service returned an unexpected response.');setMessage(data.auditLogged?'Settings saved and the change was recorded.':(data.warning||'Settings saved, but audit logging needs administrator attention.'));}catch(err){setError(err?.message||'Unable to save settings.')}finally{setSaving(false)}}
   if(loading)return <main className="admin-shell"><div className="admin-empty"><Loader2 className="spin"/> Loading settings…</div></main>;
-  return <main className="admin-shell"><div className="admin-crud-head"><div><p className="eyebrow">SITE CONTROL</p><h1>Settings</h1><p>Maintain the parts of the archive that naturally change over time.</p><small>Signed in role: {role||'administrator'}</small></div><button className="admin-primary" onClick={save} disabled={saving}><Save size={17}/> {saving?'Saving…':'Save settings'}</button></div>{error&&<div className="form-error admin-error" role="alert">{error}</div>}{message&&<div className="admin-success" role="status">{message}</div>}<section className="settings-card" aria-label="Locked site identity"><strong>Permanent site identity</strong><p>Official NAMS name, branding, ownership and builder credits are protected and cannot be changed from this dashboard.</p><small>Locked configuration — changes require a deliberate code and release process.</small></section><h2>Changeable settings</h2><p>These settings can be updated as contact details, organisational information and archive resources change.</p><div className="settings-grid">{keys.map(key=><label className="settings-card" key={key}><strong>{key.replaceAll('_',' ')}</strong><textarea value={values[key]??'{\n  \n}'} onChange={e=>setValues(v=>({...v,[key]:e.target.value}))} spellCheck="false"/></label>)}</div></main>;
+  return <main className="admin-shell"><div className="admin-crud-head"><div><p className="eyebrow">SITE CONTROL</p><h1>Settings</h1><p>Update contact details, archive labels and other information that changes over time.</p><small>Signed in role: {role||'administrator'}</small></div><button className="admin-primary" onClick={save} disabled={saving}><Save size={17}/> {saving?'Saving…':'Save settings'}</button></div>{error&&<div className="form-error admin-error" role="alert">{error}</div>}{message&&<div className="admin-success" role="status">{message}</div>}<section className="settings-card" aria-label="Locked site identity"><strong>Permanent site identity</strong><p>The official NAMS name, branding, ownership and builder credits are protected. They cannot be changed from this dashboard.</p><small>Locked configuration — changes require a deliberate code and release process.</small></section><h2>Changeable settings</h2><p>Use the fields below. Lists accept one item per line, and homepage links have separate label and path fields.</p><div className="settings-grid">{keys.map(key=><section className="settings-card" key={key}><h3>{labels[key]}</h3>{key==='quick_access'?<SettingField name="items" value={values[key]?.items||[]} onChange={next=>update(key,['items'],next)}/>:Object.entries(values[key]||{}).map(([name,value])=><SettingField key={name} name={name} value={value} onChange={next=>update(key,[name],next)}/>)}</section>)}</div><div className="admin-modal-actions"><button className="admin-primary" onClick={save} disabled={saving}>{saving?<><Loader2 size={16} className="spin"/> Saving…</>:<><Save size={16}/> Save settings</>}</button></div></main>;
 }
