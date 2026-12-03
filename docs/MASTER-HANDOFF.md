@@ -1954,3 +1954,18 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Moved the migration into `supabase/candidate-migrations/` and moved its 9-assertion test into `supabase/candidate-tests/`. The official `supabase/migrations/` directory now contains only the 16 migrations already recorded in production.
 - Updated the isolated replay workflow to copy both candidate security migrations (table-privilege hardening first, RLS consolidation second) into the ephemeral runner only, then run both candidate test files. The baseline stage now verifies the 16 production migrations without either unapproved candidate; the candidate stage verifies the two-migration stack.
 - This deliberately prevents an ordinary production migration push from picking up the unapproved table-privilege candidate. It is not a production database change. Re-run the full isolated workflow and confirm baseline and combined candidate suites pass before considering this repository safety change complete.
+
+## Phase 2 — candidate migrations safely isolated and jointly verified (2026-12-03)
+
+- Commit `3c6df22c19566ce7eecc2699c2e7631862ebd932` moved the unapproved table-privilege migration out of `supabase/migrations/` into `supabase/candidate-migrations/` and moved its 9-assertion test into `supabase/candidate-tests/`. The official migration folder now contains exactly 16 files, matching the 16 production migration-ledger entries through `20261129211808`.
+- The isolated workflow now replays the 16 production migrations as the baseline, then copies both candidate migrations into the disposable runner in order (table-privilege candidate first, RLS consolidation second) and runs both candidate test files. Neither candidate is in the official production migration path.
+- Run [47214316433](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/47214316433) completed SUCCESS: baseline 3 pgTAP files / 138 assertions / 0 failures; combined candidate stack 2 pgTAP files / 34 assertions / 0 failures; both local migration-ledger checks and cleanup passed. The 34 candidate assertions comprise 25 RLS post-migration checks plus 9 table-privilege checks.
+- This is an important safety milestone: normal migration push no longer sees either unapproved candidate. It does not resolve the `supabase_admin` default-ACL limitation, and the table-privilege migration remains unapproved for production.
+
+## Phase 2 — preserve site identity super-admin boundary (2026-12-03)
+
+- Re-read migration `20261010140744_protect_site_identity_from_content_admins.sql`: it explicitly removed client-facing admin write policy on `site_settings` to protect site identity from content admins.
+- Tightened `admin-site-settings` Edge Function: `get` returns the authenticated role; `save` rejects `site_identity` changes unless caller role is `super_admin`. Deployed production function version 2 with `verify_jwt=true` and active status.
+- Updated AdminSettings UI to disable the `site_identity` editor and omit that key from regular-admin save payloads; super-admin retains the editor. This preserves the original least-privilege intent rather than letting the service-role function bypass it.
+- The latest UI commit is `c460ba04c5502e1283149623736b1f046c09ed92`; verify its Pages workflow success before treating this UI refinement as live. The backend restriction is already deployed.
+- Remaining live acceptance: exercise the settings page with both an active admin and super-admin; verify normal admin can save other settings but cannot change site identity, and super-admin can change site identity. Confirm audit rows are written. Do not claim these real-session tests are complete until performed.
