@@ -10,8 +10,6 @@ const admin = createClient(supabaseUrl, serviceKey, {
 });
 
 const allowedKeys = new Set([
-  "site_identity",
-  "footer_credits",
   "contact",
   "about_nams",
   "national_body",
@@ -113,14 +111,11 @@ Deno.serve(async (req: Request) => {
 
       const entries = Object.entries(body.settings as Record<string, unknown>);
       if (entries.length === 0 || entries.length > allowedKeys.size) {
-        return respond({ error: "Provide between 1 and 10 settings" }, 400, origin);
+        return respond({ error: "Provide between 1 and 8 changeable settings" }, 400, origin);
       }
 
       for (const [key, value] of entries) {
         if (!allowedKeys.has(key)) return respond({ error: `Setting key not allowed: ${key}` }, 400, origin);
-        if (key === "site_identity" && role !== "super_admin") {
-          return respond({ error: "Only a super administrator can change site identity" }, 403, origin);
-        }
         if (!value || typeof value !== "object" || Array.isArray(value)) {
           return respond({ error: `${key} must contain a JSON object` }, 400, origin);
         }
