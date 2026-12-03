@@ -2000,3 +2000,35 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Current launch readiness remains CONDITIONAL, not a full production-ready sign-off. Completed: live public-route smoke tests; clean baseline migration replay; candidate security stack replay; Pages build/deploy; authenticated settings function deployment and server-side protected-key allowlist. Still open: (1) live authenticated Admin Settings save of one harmless operational value and confirm activity log; (2) verify blocked protected-key requests and unauthorized/inactive-admin access; (3) real admin CRUD tests across key modules; (4) storage upload, public/signed download and failure-path tests; (5) explicit decision on production RLS candidate rollout after fresh remote catalog/dry-run review; (6) decide how to handle the Free-plan leaked-password protection warning; (7) resolve or formally accept remaining policy/performance advisories.
 - The table-privilege candidate test passes its defined assertions but does not resolve the known `supabase_admin` default-ACL limitation. It remains excluded from production rollout pending a separate fix and explicit approval. No candidate SQL was applied to production.
 - TinyFish credit is not a blocker for CI, migration replay, GitHub Pages deployment or Supabase function deployment. Continue with GitHub/Supabase tools; reserve a connected browser or the user's manual browser session for live visual and authenticated acceptance.
+
+## Homepage motion and admin content-management acceptance — 2026-12-04
+
+### User requirements
+- The homepage hero's central N sphere must visibly rotate (not only gently breathe), orbital rings must move, and satellite nodes should have restrained floating motion.
+- Motion must remain responsive and respect `prefers-reduced-motion`; test actual low-end Android behavior before sign-off.
+- Every admin upload point must enforce the file types, size limits, storage bucket and record relationship appropriate to that content type. Uploaded files must render correctly in their intended public location.
+- Admin dashboard and forms must be understandable to non-technical staff, with clear labels, safe defaults, preview/validation, helpful errors, and explicit confirmation for sensitive actions.
+
+### Initial implementation
+- Updated `src/styles.css` to add continuous rotation to both hero orbital rings, continuous rotation to the central N sphere, and gentle floating motion to the three satellite nodes. The existing global `prefers-reduced-motion: reduce` rule disables these animations for users who request reduced motion.
+- Commit: `d0557eec6a108a656ec1f5feb8a9b454bb78c8be`.
+- This is a code change only; it is not yet accepted as visually verified. The next GitHub Pages build and live mobile check must pass before calling the animation fixed.
+
+### First-pass upload inventory
+- Admin upload surfaces identified so far:
+  - `src/pages/admin/AdminDocuments.jsx` — private `archive-documents` bucket; explicit MIME allowlist; 50 MB maximum.
+  - `src/pages/admin/AdminModulePage.jsx` — generic upload fields for media, executive photos and website files. It currently uses per-bucket rules for `event-media`, `executive-photos` and `website-files`, plus a media-type-specific destination mapping.
+- Initial risk requiring a focused audit: the generic module has separate client-side `accept` attributes, byte-size rules and bucket rules. These must be reconciled exactly, including gallery-vs-event-media image/video routing, public rendering, replacement cleanup and existing-file handling. Do not assume the HTML `accept` attribute is sufficient validation.
+- Other admin modules inspected so far: dashboard, settings and handover; no file input found in handover/dashboard/settings.
+- No admin upload acceptance tests have yet been run end-to-end. Do not mark uploads complete.
+
+### Admin usability review — initial observations
+- `AdminDashboard.jsx` groups modules by archive structure, archive, institution and continuity/security and provides module search. This is a useful base, but must be reviewed for plain-language labels, onboarding/help text, mobile navigation and task-based grouping.
+- `AdminSettings.jsx` still exposes operational settings as raw JSON textareas. This is functional for technical users but does not meet the user's non-technical usability requirement; replace with guided forms for each approved setting key, retaining server-side allowlist enforcement and the locked permanent identity boundary.
+- Generic `AdminModulePage.jsx` uses schema-driven forms and upload controls. Review every configured field label, required state, file type/size display, preview, validation, publish/archive actions and confirmation behavior. Do not make broad UI changes until the complete module schema and backend constraints are inventoried.
+
+### Verification status
+- No production database changes were made as part of this task.
+- Hero motion CSS committed; awaiting CI build/deploy and live visual check.
+- Upload behavior and dashboard usability are IN PROGRESS, not complete.
+- Continue updating this handoff after each implementation batch and record exact workflow IDs and test evidence.
