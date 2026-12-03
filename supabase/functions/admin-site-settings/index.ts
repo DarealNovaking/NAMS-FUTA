@@ -64,7 +64,7 @@ async function requireAdmin(req: Request) {
   if (!profile?.is_active || !["admin", "super_admin"].includes(profile.role)) {
     throw new Error("FORBIDDEN");
   }
-  return user;
+  return { user, role: profile.role as "admin" | "super_admin" };
 }
 
 Deno.serve(async (req: Request) => {
@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
   if (declaredLength > 512_000) return respond({ error: "Request is too large" }, 413, origin);
 
   try {
-    const user = await requireAdmin(req);
+    const { user, role } = await requireAdmin(req);
     let body: Record<string, unknown>;
     try {
       const rawBody = await req.text();
@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
         .order("key");
       if (error) throw new Error("SETTINGS_READ_FAILED");
       const settings = Object.fromEntries((data ?? []).map((row) => [row.key, row.value]));
-      return respond({ settings }, 200, origin);
+      return respond({ settings, role }, 200, origin);
     }
 
     if (body.action === "save") {
@@ -118,6 +118,9 @@ Deno.serve(async (req: Request) => {
 
       for (const [key, value] of entries) {
         if (!allowedKeys.has(key)) return respond({ error: `Setting key not allowed: ${key}` }, 400, origin);
+        if (key === "site_identity" && role !== "super_admin") {
+          return respond({ error: "Only a super administrator can change site identity" }, 403, origin);
+        }
         if (!value || typeof value !== "object" || Array.isArray(value)) {
           return respond({ error: `${key} must contain a JSON object` }, 400, origin);
         }
