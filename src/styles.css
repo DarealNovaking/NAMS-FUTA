@@ -187,3 +187,56 @@ h2 { margin: 0; font-size: clamp(37px, 4vw, 58px); line-height: 1.02; letter-spa
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Hero science animation: visible continuous rotation, orbital motion and low-motion support. */
+.science-stage .orbital-one {
+  animation: nams-orbit-spin 34s linear infinite;
+  transform-origin: center;
+}
+.science-stage .orbital-two {
+  animation: nams-orbit-spin-reverse 46s linear infinite;
+  transform-origin: center;
+}
+.science-stage .cell-core {
+  animation: nams-core-rotation 38s linear infinite;
+  will-change: transform;
+}
+.science-stage .cell-core::after {
+  animation: nams-ring-pulse 8s ease-in-out infinite;
+}
+.science-stage .cell-node {
+  will-change: transform;
+}
+.science-stage .node-one { animation: nams-node-float-one 7s ease-in-out infinite; }
+.science-stage .node-two { animation: nams-node-float-two 8s ease-in-out infinite; }
+.science-stage .node-three { animation: nams-node-float-three 9s ease-in-out infinite; }
+
+@keyframes nams-orbit-spin {
+  from { transform: rotate(-24deg); }
+  to { transform: rotate(336deg); }
+}
+@keyframes nams-orbit-spin-reverse {
+  from { transform: rotate(34deg); }
+  to { transform: rotate(-326deg); }
+}
+@keyframes nams-core-rotation {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes nams-ring-pulse {
+  0%, 100% { opacity: .55; transform: scale(.98); }
+  50% { opacity: 1; transform: scale(1.035); }
+}
+@keyframes nams-node-float-one {
+  0%, 100% { transform: translate3d(0,0,0) rotate(24deg); }
+  50% { transform: translate3d(8px,-13px,0) rotate(42deg); }
+}
+@keyframes nams-node-float-two {
+  0%, 100% { transform: translate3d(0,0,0) rotate(-20deg); }
+  50% { transform: translate3d(-10px,12px,0) rotate(5deg); }
+}
+@keyframes nams-node-float-three {
+  0%, 100% { transform: translate3d(0,0,0); }
+  50% { transform: translate3d(9px,-10px,0); }
+}
