@@ -83,7 +83,14 @@ Deno.serve(async (req: Request) => {
     const user = await requireAdmin(req);
     let body: Record<string, unknown>;
     try {
-      body = await req.json();
+      const rawBody = await req.text();
+      if (new TextEncoder().encode(rawBody).length > 512_000) {
+        return respond({ error: "Request is too large" }, 413, origin);
+      }
+      body = JSON.parse(rawBody);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return respond({ error: "A JSON object is required" }, 400, origin);
+      }
     } catch {
       return respond({ error: "A valid JSON body is required" }, 400, origin);
     }
