@@ -10,52 +10,54 @@ export default function AdminSettings(){
   useEffect(()=>{
     let active=true;
     (async()=>{
-      const {data,error}=await supabase.functions.invoke('admin-site-settings',{body:{action:'get'}});
-      if(!active)return;
-      if(error){
-        setError(error.message||'Unable to load site settings. Confirm that you are signed in with an active administrator account.');
-      }else if(data?.error){
-        setError(data.error);
-      }else{
+      try{
+        const {data,error}=await supabase.functions.invoke('admin-site-settings',{body:{action:'get'}});
+        if(!active)return;
+        if(error)throw error;
+        if(data?.error)throw new Error(data.error);
         const settings=data?.settings||{};
         setValues(Object.fromEntries(keys.map(key=>[key,JSON.stringify(settings[key]??{},null,2)])));
+      }catch(err){
+        if(active)setError(err?.message||'Unable to load site settings. Confirm that you are signed in with an active administrator account.');
+      }finally{
+        if(active)setLoading(false);
       }
-      setLoading(false);
     })();
     return ()=>{active=false;};
   },[]);
 
   async function save(){
     setSaving(true);setMessage('');setError('');
-    const settings={};
-    for(const key of keys){
-      if(values[key]===undefined)continue;
-      try{
-        settings[key]=JSON.parse(values[key]);
-      }catch{
-        setError(`Invalid JSON in ${key}.`);
-        setSaving(false);
-        return;
+    try{
+      const settings={};
+      for(const key of keys){
+        if(values[key]===undefined)continue;
+        try{
+          settings[key]=JSON.parse(values[key]);
+        }catch{
+          setError(`Invalid JSON in ${key}.`);
+          return;
+        }
+        if(!settings[key]||typeof settings[key]!=='object'||Array.isArray(settings[key])){
+          setError(`${key} must be a JSON object.`);
+          return;
+        }
       }
-      if(!settings[key]||typeof settings[key]!=='object'||Array.isArray(settings[key])){
-        setError(`${key} must be a JSON object.`);
-        setSaving(false);
-        return;
+      const {data,error}=await supabase.functions.invoke('admin-site-settings',{body:{action:'save',settings}});
+      if(error)throw error;
+      if(data?.error)throw new Error(data.error);
+      if(data?.success){
+        setMessage(data.auditLogged
+          ? 'Site settings saved and the change was recorded.'
+          : (data.warning||'Settings saved, but audit logging needs administrator attention.'));
+      }else{
+        throw new Error('The settings service returned an unexpected response.');
       }
+    }catch(err){
+      setError(err?.message||'Unable to save settings.');
+    }finally{
+      setSaving(false);
     }
-    const {data,error}=await supabase.functions.invoke('admin-site-settings',{body:{action:'save',settings}});
-    if(error){
-      setError(error.message||'Unable to save settings.');
-    }else if(data?.error){
-      setError(data.error);
-    }else if(data?.success){
-      setMessage(data.auditLogged
-        ? 'Site settings saved and the change was recorded.'
-        : (data.warning||'Settings saved, but audit logging needs administrator attention.'));
-    }else{
-      setError('The settings service returned an unexpected response.');
-    }
-    setSaving(false);
   }
 
   if(loading)return <main className="admin-shell"><div className="admin-empty"><Loader2 className="spin"/> Loading settings…</div></main>;
