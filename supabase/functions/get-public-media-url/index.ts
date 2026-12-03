@@ -64,6 +64,29 @@ Deno.serve(async (req: Request) => {
         .eq("id", record_id)
         .maybeSingle();
       valid = Boolean(data && !data.archived_at && data.photo_path === path);
+    } else if (record_type === "announcement") {
+      expectedBucket = "gallery";
+      if (bucket !== expectedBucket) return json({ error: "Invalid announcement image bucket" }, 400);
+      const { data } = await admin
+        .from("announcements")
+        .select("id,cover_image_path,published,publish_at,expires_at,archived_at")
+        .eq("id", record_id)
+        .maybeSingle();
+      const now = Date.now();
+      valid = Boolean(
+        data && data.published && !data.archived_at && data.cover_image_path === path &&
+        (!data.publish_at || new Date(data.publish_at).getTime() <= now) &&
+        (!data.expires_at || new Date(data.expires_at).getTime() > now)
+      );
+    } else if (record_type === "alumni") {
+      expectedBucket = "gallery";
+      if (bucket !== expectedBucket) return json({ error: "Invalid alumni photo bucket" }, 400);
+      const { data } = await admin
+        .from("alumni")
+        .select("id,photo_path,visibility,archived_at")
+        .eq("id", record_id)
+        .maybeSingle();
+      valid = Boolean(data && data.visibility === "public" && !data.archived_at && data.photo_path === path);
     } else if (record_type === "event") {
       expectedBucket = "event-media";
       if (bucket !== expectedBucket) return json({ error: "Invalid event media bucket" }, 400);
