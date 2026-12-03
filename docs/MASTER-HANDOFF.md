@@ -2067,3 +2067,14 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Added an explicit final reduced-motion override for the hero's newly introduced orbit/core/node animations. The earlier generic reduced-motion rule had lower selector specificity than the new animation selectors, so this explicit override is required.
 - Files changed in this batch: src/styles.css, src/pages/admin/AdminModulePage.jsx, supabase/functions/get-public-media-url/index.ts, src/pages/ArchivePage.jsx.
 - Verification still required after deployment: GitHub Actions build/deploy, signed URL behavior for announcement/alumni records, upload → database save → public rendering, replacement cleanup, and live mobile visual inspection. Do not treat the source edits as production acceptance until these pass.
+
+
+## 2026-12-04 — Guided admin settings and deployment verification
+
+- Replaced the Settings page's raw JSON textareas with guided fields for contact information, About NAMS, national body details, homepage quick links, digital library/download categories, archive labels and search fields. Quick links now use separate label and path inputs; list fields accept one item per line.
+- Permanent site identity remains explicitly locked and is not part of the editable settings allowlist.
+- Added responsive styling for the guided settings editor in src/admin.css; confirmed src/main.jsx imports this stylesheet.
+- The updated announcement/alumni signed-media function was deployed directly to Supabase as get-public-media-url version 6, ACTIVE, verify_jwt=false (the function performs record/path authorization itself). No database schema or RLS policy was changed in this batch.
+- GitHub Pages workflow run 47228559356 for commit 2ae291921f463a0a9c7ca825c3fc54e463d3bb0d completed successfully: build SUCCESS; deploy SUCCESS. This includes the guided Settings UI and its responsive styling.
+- Earlier run 47228325030 for commit 2f0bbb64a505dca461a55a57e4e185ec53262b26 also completed successfully: build SUCCESS; deploy SUCCESS, including the upload-flow changes and reduced-motion override.
+- Remaining acceptance work: manually verify hero motion and reduced-motion behavior on real mobile devices; test each uploader end-to-end (including upload/save/public render/replacement/archive); verify announcement/alumni signed URLs against real public records; test the Settings form save/read cycle with an active administrator; and complete a final admin dashboard usability pass. These are not yet marked PASS because no authenticated browser session or live visual test has been completed in this batch.
