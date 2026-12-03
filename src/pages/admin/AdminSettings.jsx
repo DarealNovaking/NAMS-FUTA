@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
-const keys=['site_identity','footer_credits','contact','about_nams','national_body','quick_access','digital_library','download_centre','archive_labels','search_config'];
+const keys=['contact','about_nams','national_body','quick_access','digital_library','download_centre','archive_labels','search_config'];
 
 export default function AdminSettings(){
   const [values,setValues]=useState({}),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[role,setRole]=useState(null);
@@ -63,5 +63,5 @@ export default function AdminSettings(){
   }
 
   if(loading)return <main className="admin-shell"><div className="admin-empty"><Loader2 className="spin"/> Loading settings…</div></main>;
-  return <main className="admin-shell"><div className="admin-crud-head"><div><p className="eyebrow">SITE CONTROL</p><h1>Settings</h1><p>Edit the structured configuration used by the public archive.</p></div><button className="admin-primary" onClick={save} disabled={saving}><Save size={17}/> {saving?'Saving…':'Save settings'}</button></div>{error&&<div className="form-error admin-error" role="alert">{error}</div>}{message&&<div className="admin-success" role="status">{message}</div>}<div className="settings-grid">{keys.map(key=><label className="settings-card" key={key}><strong>{key.replaceAll('_',' ')}</strong><textarea value={values[key]??'{\n  \n}'} onChange={e=>setValues(v=>({...v,[key]:e.target.value}))} spellCheck="false" disabled={key==='site_identity'&&role!=='super_admin'}/>{key==='site_identity'&&role!=='super_admin'&&<small>Only a super administrator can change site identity.</small>}</label>)}</div></main>;
+  return <main className="admin-shell"><div className="admin-crud-head"><div><p className="eyebrow">SITE CONTROL</p><h1>Settings</h1><p>Maintain the parts of the archive that naturally change over time.</p><small>Signed in role: {role||'administrator'}</small></div><button className="admin-primary" onClick={save} disabled={saving}><Save size={17}/> {saving?'Saving…':'Save settings'}</button></div>{error&&<div className="form-error admin-error" role="alert">{error}</div>}{message&&<div className="admin-success" role="status">{message}</div>}<section className="settings-card" aria-label="Locked site identity"><strong>Permanent site identity</strong><p>Official NAMS name, branding, ownership and builder credits are protected and cannot be changed from this dashboard.</p><small>Locked configuration — changes require a deliberate code and release process.</small></section><h2>Changeable settings</h2><p>These settings can be updated as contact details, organisational information and archive resources change.</p><div className="settings-grid">{keys.map(key=><label className="settings-card" key={key}><strong>{key.replaceAll('_',' ')}</strong><textarea value={values[key]??'{\n  \n}'} onChange={e=>setValues(v=>({...v,[key]:e.target.value}))} spellCheck="false"/></label>)}</div></main>;
 }
