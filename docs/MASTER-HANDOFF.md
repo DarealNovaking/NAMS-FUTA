@@ -2032,3 +2032,16 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Hero motion CSS committed; awaiting CI build/deploy and live visual check.
 - Upload behavior and dashboard usability are IN PROGRESS, not complete.
 - Continue updating this handoff after each implementation batch and record exact workflow IDs and test evidence.
+
+### Upload validation reconciliation — 2026-12-04
+- Read the live `storage.buckets` configuration directly from production (read-only):
+  - `archive-documents`: private, 50 MB; PDF, DOC/DOCX, PPT/PPTX, XLS/XLSX, TXT.
+  - `event-media`: private, 100 MB; JPEG/PNG/WebP and MP4/WebM.
+  - `gallery`: private, 10 MB; JPEG/PNG/WebP only.
+  - `executive-photos`: private, 5 MB; JPEG/PNG/WebP only.
+  - `website-files`: private, 50 MB; PDF/JPEG/PNG/WebP/TXT.
+- Found a concrete mismatch in generic media upload validation: non-video media is routed to `gallery` (10 MB image-only) but the client validator had been validating against the broader `event-media` limits (100 MB, including video). This could let an oversized image pass client validation only to be rejected by Storage.
+- Updated `src/pages/admin/AdminModulePage.jsx` with an explicit `gallery` rule (10 MB, image MIME types only), and narrowed the generic event-media rule correction while retaining image support for event cover images. Media upload routing remains: video → `event-media`; image/flyer/other image → `gallery`.
+- Commits: `3d3ba80a68fdd9fa2fad052829ccb25249b938ed`, followed by `de579ae783a1ede26713ebafb621ff555e790e07` to preserve event cover-image uploads.
+- Latest Pages workflow for the corrected upload code: [47226530069](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/47226530069), queued at the time of this note. Build/deploy must pass before accepting.
+- Still open: upload UI accept attributes/help text must be reconciled to the same exact bucket/field limits; test each upload point with valid and invalid files; test upload→record save→public rendering→replacement/archive cleanup; review announcements/alumni image-path fields that are currently plain text rather than actual file inputs and decide whether those fields are intended upload locations.
