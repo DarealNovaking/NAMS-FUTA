@@ -2056,3 +2056,14 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Latest full frontend deployment before the field-level refinement: [47226563697](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/47226563697) succeeded for commit `310fb29c8b4f229d99e986fb9709db7e50940af8`.
 - Latest workflow after field-level validation commit: [47226925956](https://github.com/DarealNovaking/NAMS-FUTA/actions/runs/47226925956) was in progress when this handoff note was prepared; verify final conclusion before acceptance.
 - Do not call the complete upload system finished until all intended upload fields, signed public rendering, replacements, invalid file rejection, archive/restore and mobile workflows are tested end-to-end.
+
+
+## 2026-12-04 — Upload workflow and motion accessibility follow-up
+
+- Confirmed GitHub Pages workflow run 47226982725 completed successfully: build and deploy jobs both passed. This verifies publication of the upload size/help changes present in that commit; it does not constitute live upload end-to-end acceptance.
+- Fixed a real upload-size enforcement defect: upload field tuples store the field cap in position six, but the save loop previously read position seven. The save loop now reads the correct tuple position, so field-specific caps (for example, event cover images) are actually enforced in addition to bucket caps.
+- Added announcement cover-image and alumni profile-photo upload controls using the private gallery bucket (10 MB; JPEG/PNG/WebP). Added signed-media authorization checks that require the matching path and a public, non-archived record; announcements must also be published and within their publish/expiry window.
+- Added public archive cards to request signed URLs for announcement and alumni images rather than exposing private object paths.
+- Added an explicit final reduced-motion override for the hero's newly introduced orbit/core/node animations. The earlier generic reduced-motion rule had lower selector specificity than the new animation selectors, so this explicit override is required.
+- Files changed in this batch: src/styles.css, src/pages/admin/AdminModulePage.jsx, supabase/functions/get-public-media-url/index.ts, src/pages/ArchivePage.jsx.
+- Verification still required after deployment: GitHub Actions build/deploy, signed URL behavior for announcement/alumni records, upload → database save → public rendering, replacement cleanup, and live mobile visual inspection. Do not treat the source edits as production acceptance until these pass.
