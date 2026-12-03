@@ -240,3 +240,18 @@ h2 { margin: 0; font-size: clamp(37px, 4vw, 58px); line-height: 1.02; letter-spa
   0%, 100% { transform: translate3d(0,0,0); }
   50% { transform: translate3d(9px,-10px,0); }
 }
+
+
+/* Keep all hero motion still when the visitor requests reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .science-stage .orbital-one,
+  .science-stage .orbital-two,
+  .science-stage .cell-core,
+  .science-stage .cell-core::after,
+  .science-stage .node-one,
+  .science-stage .node-two,
+  .science-stage .node-three {
+    animation: none !important;
+    will-change: auto;
+  }
+}
