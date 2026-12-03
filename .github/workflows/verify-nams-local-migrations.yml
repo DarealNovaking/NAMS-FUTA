@@ -54,9 +54,10 @@ jobs:
       - name: Verify baseline local migration ledger
         run: supabase migration list --local
 
-      - name: Add candidate RLS migration to isolated replay only
+      - name: Add candidate security migrations to isolated replay only
         run: |
           set -euo pipefail
+          cp supabase/candidate-migrations/20261130100000_phase2_restrict_public_table_privileges.sql supabase/migrations/20261130100000_phase2_restrict_public_table_privileges.sql
           cp supabase/candidate-migrations/20261130110000_phase2_rls_policy_consolidation.sql supabase/migrations/20261130110000_phase2_rls_policy_consolidation.sql
 
       - name: Recreate isolated database with candidate RLS migration
