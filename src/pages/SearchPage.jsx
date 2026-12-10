@@ -52,7 +52,7 @@ export default function SearchPage() {
     if (table === 'meetings') queryBuilder = queryBuilder;
     const result = await queryBuilder;
     if (result.error) throw result.error;
-    return (result.data || []).map((row) => ({ ...row, kind, date: row.event_date || row.meeting_date || row.created_at }));
+    return (result.data || []).map((row) => ({ ...row, kind, date: row.event_date || row.meeting_date || row.publish_at || row.created_at }));
   }
 
   function submit(event) { event.preventDefault(); runSearch(); }
