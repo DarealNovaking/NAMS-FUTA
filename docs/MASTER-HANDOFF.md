@@ -2136,3 +2136,13 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 
 - Follow-up implementation detail: Digital Library retains uncategorised public documents while excluding the Downloads category subtree; Downloads is restricted to that subtree. The category IDs are looked up from live public taxonomy at runtime, not hard-coded. A missing/failed taxonomy read now surfaces as a listing error rather than silently misclassifying content.
 - Project detail routing is now explicitly registered in the SPA router so project cards/search results resolve to the existing project detail page instead of falling back to search.
+
+
+## 2026-12-11 — Phase 2 upload reliability (document manager)
+- Confirmed the latest archive taxonomy/search/project-route deployment: GitHub Actions run 48668463505, commit 0d73d4088e5bbc8a172bc96e1bcd177398654786, conclusion SUCCESS. Earlier per-commit runs were cancelled by newer pushes; the final handoff commit run succeeded.
+- Added `src/lib/resumableStorageUpload.js`: browser-side TUS upload helper for Supabase Storage using the direct storage hostname, current authenticated user token, 6 MiB chunks, progress callbacks, retry delays, HEAD offset reconciliation, and a session-scoped resumable upload URL.
+- Updated `src/pages/admin/AdminDocuments.jsx`: files larger than 6 MiB use resumable upload; smaller files retain the Supabase standard upload path. Added progress status and clearer size guidance. Existing 50 MB client limit and current bucket/policies remain unchanged.
+- Added responsive upload progress styling in `src/admin.css`.
+- No production database, RLS, Storage bucket, Storage policy, Edge Function, or site identity settings were changed.
+- Verification status: source changes committed; GitHub Actions build/deploy verification pending. No real object exists in Storage, so end-to-end transfer, retry/resume after interruption, and admin browser acceptance are NOT yet verified. TinyFish browser credits remain unavailable.
+- Known behavior: resumable URL is kept in sessionStorage for the current browser tab/session; the uploader reconciles server offset after a retry. A new upload path is generated per attempt, avoiding object overwrite.
