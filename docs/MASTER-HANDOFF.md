@@ -2162,3 +2162,5 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - No production DB schema, migration, RLS, Storage bucket/policy, or Edge Function changes were made.
 - Verification pending: current commit series still needs a final GitHub Actions build/deploy result. Markdown rendering, editor UX and cover-image delivery have not been browser-tested. No real uploaded files currently exist; cover-image flow is code-integrated but not end-to-end verified.
 - Limitations: no dedicated author/creator display, excerpt field, tags, revision history, approval workflow, scheduled publishing worker or multi-image article gallery yet. Publication visibility is enforced by the existing public query time filters, not by a scheduler that flips the `published` flag.
+
+- Final content-publishing batch verification: GitHub Actions run 48670635216 completed SUCCESS for commit 0ed7a53d75afe4ffbd70591e01b54321918399a3. Both build and GitHub Pages deploy jobs passed. This is deployment/build evidence only; no live browser/editor or actual uploaded-file acceptance test was performed.
