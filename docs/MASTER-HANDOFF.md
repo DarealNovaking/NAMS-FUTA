@@ -2186,3 +2186,6 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - No production database writes, schema changes, Storage bucket/policy changes, Edge Function changes or existing media-row changes were made.
 - Important unresolved implementation requirement: existing get-public-media-url helper does not yet authorize media_collection_items. A strict record/path authorization branch must be implemented and tested before public collection assets can be displayed.
 - Next: review candidate SQL against exact live enum/function definitions; refine cover-asset same-collection integrity; then, after explicit approval, apply schema and implement signed delivery + admin collection workflow.
+
+- Follow-up live validation: confirmed enum values are exactly `app_role = student/admin/super_admin` and `visibility_level = public/student/admin`; both `extensions.current_role()` and `public.current_role()` exist as SECURITY DEFINER functions; `public.prevent_hard_delete()` exists as SECURITY INVOKER. Candidate uses the extensions helper consistent with recent hardening migrations.
+- Strengthened candidate cover-image integrity with a deferred constraint trigger so a collection cannot reference an asset belonging to a different collection.
