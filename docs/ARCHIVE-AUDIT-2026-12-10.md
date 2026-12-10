@@ -302,3 +302,7 @@ This matrix is a proposal, not a claim that every file type should be accepted. 
 
 ---
 **Audit conclusion:** NAMS has a working foundation for document records and selected institutional records, but it is not yet a complete multi-format digital archive. The most important next move is to fix the current render/upload mismatches, then introduce a general content + asset model and task-based admin workflows before large-scale content ingestion.
+
+
+## 2026-12-11 implementation update — write-up publishing
+The existing announcements table already contains the minimum fields needed for a basic article/write-up workflow (content, category, cover image, published flag, publish/expiry timestamps, archive state). A first implementation now reuses that table without schema changes: a formatted Markdown editor with preview, content-type categories, cover images, draft/published state, and schedule/expiry controls. The public news detail renders the article body and signed cover image; public listing/search exclude archived or not-yet-published/expired content. Remaining gaps are authorship display, excerpt/tags, revisions/approval, multi-image body galleries, and end-to-end browser/storage tests. See Master Handoff for exact verification status.
