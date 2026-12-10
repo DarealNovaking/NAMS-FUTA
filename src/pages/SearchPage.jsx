@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { siteHref } from '../lib/paths';
 
 const sections = [
-  ['All', ''], ['Documents', 'documents'], ['Projects', 'projects'], ['Events', 'events'], ['Meetings', 'meetings'], ['Leadership', 'executives'],
+  ['All', ''], ['Documents', 'documents'], ['Projects', 'projects'], ['Events', 'events'], ['Meetings', 'meetings'], ['Leadership', 'executives'], ['News', 'announcements'], ['Media', 'media'], ['Alumni', 'alumni'],
 ];
 
 export default function SearchPage() {
@@ -29,6 +29,9 @@ export default function SearchPage() {
     if (!selected || selected === 'events') jobs.push(searchTable('events', ['title','description','venue','event_category'], term, 'event'));
     if (!selected || selected === 'meetings') jobs.push(searchTable('meetings', ['title','description','venue','meeting_type'], term, 'meeting'));
     if (!selected || selected === 'executives') jobs.push(searchTable('executives', ['name','position','biography'], term, 'executive'));
+    if (!selected || selected === 'announcements') jobs.push(searchTable('announcements', ['title','content','category'], term, 'announcement'));
+    if (!selected || selected === 'media') jobs.push(searchTable('media', ['title','description','category'], term, 'media'));
+    if (!selected || selected === 'alumni') jobs.push(searchTable('alumni', ['name','bio','profession','organization'], term, 'alumni'));
     try { (await Promise.all(jobs)).forEach((items) => rows.push(...items)); rows.sort((a,b) => String(b.date || '').localeCompare(String(a.date || ''))); setState({ loading:false, rows:rows.slice(0,60), searched:true, error:null }); }
     catch (error) { setState({ loading:false, rows:[], searched:true, error:error?.message || 'Search failed.' }); }
   }
@@ -44,6 +47,8 @@ export default function SearchPage() {
     let queryBuilder = supabase.from(table).select('*').or(expression).limit(30);
     if (table === 'projects') queryBuilder = queryBuilder.eq('visibility', 'public');
     if (table === 'events') queryBuilder = queryBuilder.not('status', 'in', '(draft,unpublished)');
+    if (table === 'announcements') queryBuilder = queryBuilder.eq('published', true).or('publish_at.is.null,publish_at.lte.now()').or('expires_at.is.null,expires_at.gt.now()').is('archived_at', null);
+    if (table === 'media' || table === 'alumni') queryBuilder = queryBuilder.eq('visibility', 'public');
     if (table === 'meetings') queryBuilder = queryBuilder;
     const result = await queryBuilder;
     if (result.error) throw result.error;
@@ -64,9 +69,9 @@ export default function SearchPage() {
 
 function SearchResult({ row }) {
   const kind = row.kind;
-  const Icon = kind === 'event' ? CalendarDays : kind === 'executive' ? Users : kind === 'project' ? BookOpen : FileText;
+  const Icon = kind === 'event' ? CalendarDays : ['executive','alumni'].includes(kind) ? Users : kind === 'project' ? BookOpen : FileText;
   const title = row.title || row.name || row.full_name || row.file_name || 'Untitled record';
   const meta = row.category_name || row.category || row.position || row.event_category || row.meeting_type || row.year || kind;
-  const href = kind === 'event' ? `/events/${row.id}` : kind === 'meeting' ? `/meetings/${row.id}` : kind === 'executive' ? `/executives/${row.administration_id || row.id}` : '#';
+  const href = kind === 'event' ? `/events/${row.id}` : kind === 'meeting' ? `/meetings/${row.id}` : kind === 'announcement' ? `/news/${row.id}` : kind === 'project' ? `/projects/${row.id}` : kind === 'executive' ? `/executives/${row.administration_id || row.id}` : kind === 'alumni' ? '/alumni' : '#';
   return <article className="result-row"><div className="record-icon"><Icon size={18} /></div><div><span>{meta}</span><h2>{title}</h2><p>{row.description || row.abstract || row.biography || row.bio || row.content || row.file_name || 'Published public archive record.'}</p>{href !== '#' && <a className="text-link" href={siteHref(href)}>Open record <ArrowRight size={15} /></a>}</div></article>;
 }
