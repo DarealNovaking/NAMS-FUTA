@@ -2094,3 +2094,12 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Created audit report `docs/ARCHIVE-AUDIT-2026-12-10.md` with verified findings, content model recommendations, upload matrix, metadata/preservation model, staged remediation plan, and source links.
 - No production database, RLS, Storage policies, existing records or bucket settings were modified. No real upload or authenticated browser acceptance was performed; no uploaded objects currently exist to test.
 - Recommended next work: Phase A defect fixes (video renderer, event cover display, member count, library/download filters, category visibility, source-controlled Edge Functions, resumable uploads) followed by Phase B general editorial/write-up content and reusable multi-asset collections, then task-oriented admin IA, then preservation/fixity and full end-to-end tests.
+
+
+## 2026-12-10 — Phase A archive defect repairs (batch 1)
+
+- Fixed the Admin Dashboard Members count source: the Members module still links to its existing admin route, but its displayed count now reads from the actual `membership_records` table rather than the nonexistent `members` table.
+- Fixed public media rendering so records marked `media_type = video` render in a native HTML video player with controls, inline playback and metadata preload; image records continue to render as images.
+- Fixed event detail pages to request and display their already-supported signed cover image from the private `event-media` bucket using the existing `get-public-media-url` authorization path.
+- No production database, Storage bucket, RLS policy or Edge Function was changed. No uploaded objects currently exist, so real media playback and signed cover delivery remain unverified until content is uploaded.
+- Verification: source changes committed; GitHub Pages build/deploy result must be checked before treating this batch as deployed. Mobile playback, signed URL authorization and actual event-cover display remain manual acceptance items.
