@@ -139,7 +139,7 @@ export default function AdminDocuments() {
   }, [rows, query]);
 
   const visibleCategories = categories.filter((category) => category.is_public !== false);
-  const childCategories = categories.filter((category) => category.parent_id);
+  const childCategories = categories.filter((category) => category.parent_id && category.is_public !== false);
   const selectedLevel = form.level_id;
   const filteredCourses = courses.filter((course) => !selectedLevel || course.level_id === selectedLevel);
 
