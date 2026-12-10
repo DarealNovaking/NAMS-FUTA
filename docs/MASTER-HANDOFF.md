@@ -2201,3 +2201,5 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - NOT deployed to Supabase. The active production function remains version 6. No database migration, RLS, Storage policy, bucket setting, or existing record was changed.
 - Not yet verified: Deno type-check, deployed invocation, valid/invalid signed-URL test cases, actual Storage objects, and authenticated/student access. The candidate tables do not yet exist in production, so collection asset delivery cannot be exercised end-to-end.
 - Next: add a formal positive/negative authorization test matrix and static validation; then request explicit approval before deploying the Edge Function or applying the collection schema.
+
+- Added the pre-deployment authorization test matrix at docs/tests/MEDIA-COLLECTIONS-SIGNED-URL-TEST-PLAN.md (commit bbbe3624e44858b501a5197c8c5330b1bd37945a). It covers valid image/video delivery, mismatched IDs/path/bucket, unpublished/archived/expired parents, student/admin visibility denial, missing objects and regression checks.
