@@ -2150,3 +2150,15 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Extended the same >6 MiB TUS path to generic admin file fields in `src/pages/admin/AdminModulePage.jsx` (event/gallery media, executive photos and website files), with per-field progress text. Smaller files continue using the standard SDK upload.
 
 - Build verification for resumable upload changes: GitHub Actions run 48669886069, commit 8c902369abcca548e51bf36e87b352e58b632844. Install dependencies and Vite Build steps both completed successfully; Pages artifact upload/deployment was still running at the time of this handoff update. This confirms compile/build, not live upload behavior.
+
+
+## 2026-12-11 — Phase 2 content publishing workflow
+- Confirmed resumable-upload build/deploy workflow run 48669964492 completed SUCCESS for commit 15e9007a2de9c3a5c0f7e2354f0969a75af0e5cc. This included the upload helper, AdminDocuments integration, generic AdminModulePage integration, progress UI and handoff. No real Storage transfer was exercised.
+- Read the live `announcements` table schema (read-only): existing fields include `title`, `content`, `cover_image_path`, `priority`, `published`, `publish_at`, `expires_at`, `category`, `archived_at`, `created_by`, and timestamps. No schema migration was necessary for a useful first-class write-up workflow.
+- Added `src/lib/MarkdownContent.jsx`: a safe, limited Markdown renderer (headings, paragraphs, bullet/numbered lists, blockquotes, bold, italic, inline code and HTTP(S) links; no raw HTML execution).
+- Expanded the existing Announcements admin module into a content publishing workflow: content types (News, Announcement, Notice, Article, Feature, Report, Update), Write/Preview modes, formatting toolbar, long-form editor, cover image field, draft/published flag, publication scheduling and optional expiry. Content remains stored in the existing `announcements.content` column as Markdown text.
+- Public News detail pages now render formatted long-form content and signed cover images using the existing deployed `get-public-media-url` announcement branch (verified in deployed function source; it validates published state, schedule, expiry, archive state, bucket and exact file path before signing).
+- Public News listing, detail and search now exclude archived items and respect publication/expiry windows. Search includes News, Media and Alumni, and announcement results link to their detail pages.
+- No production DB schema, migration, RLS, Storage bucket/policy, or Edge Function changes were made.
+- Verification pending: current commit series still needs a final GitHub Actions build/deploy result. Markdown rendering, editor UX and cover-image delivery have not been browser-tested. No real uploaded files currently exist; cover-image flow is code-integrated but not end-to-end verified.
+- Limitations: no dedicated author/creator display, excerpt field, tags, revision history, approval workflow, scheduled publishing worker or multi-image article gallery yet. Publication visibility is enforced by the existing public query time filters, not by a scheduler that flips the `published` flag.
