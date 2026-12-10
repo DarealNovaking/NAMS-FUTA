@@ -2105,3 +2105,31 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Verification: source changes committed; GitHub Pages build/deploy result must be checked before treating this batch as deployed. Mobile playback, signed URL authorization and actual event-cover display remain manual acceptance items.
 
 - Follow-up category picker fix: child categories marked `is_public = false` are now excluded from the document uploader, matching the visibility rule already applied to top-level categories. This prevents staff from assigning public-facing documents to hidden taxonomy entries by mistake. No database records or category visibility flags were changed.
+
+
+## 2026-12-11 — Phase A archive repair batch 2
+
+### Deployment / prior batch
+- GitHub Actions workflow `48622505514` completed successfully for commit `7addc855bf9c9677dc0d75e0e61207e4c8aa9d8c`. This confirms the preceding dashboard/media/category-visibility batch built and deployed through GitHub Pages.
+
+### Changes in this batch
+- Digital Library and Downloads no longer query the same unrestricted published-document set. Both use the live `archive_categories` taxonomy: Downloads shows documents classified under the public Downloads root and its descendants; Digital Library shows the remaining published/public documents, including uncategorised records.
+- Public search now includes News & Announcements, Media and Alumni as searchable categories in addition to documents, projects, events, meetings and leadership.
+- Search filters apply the public/published constraints for announcements and the public visibility constraint for media and alumni.
+- Project search results now have a working detail route; the app router recognises `/projects/:id`.
+- Alumni search fields were reconciled against the live schema (`name`, `bio`, `profession`, `organization`, `graduation_year` is not text-searchable via the chosen ilike expression).
+
+### Live data / schema grounding
+- Confirmed the live Downloads root category exists and is public; category hierarchy is read dynamically rather than hard-coding a category UUID.
+- Confirmed actual alumni columns are `name`, `bio`, `profession`, `organization`, `graduation_year`, `photo_path`, `visibility`.
+- Confirmed announcements searchable columns include `title`, `content`, `category`; media includes `title`, `description`, `category`, `media_type`, `event_id`, `visibility`.
+- Existing `search_public_documents` RPC searches title, description and file name only; tags, course codes, authors and rights are not yet included. This requires a separately reviewed database-function change and remains outstanding.
+
+### Safety / verification
+- No production SQL writes, migrations, RLS changes, Storage policy changes or Edge Function deployments were performed.
+- The previous batch workflow is confirmed successful. The current batch is committed and its GitHub Actions build/deploy must be checked before calling it deployed.
+- Public search results and archive listings still require live browser acceptance; no real archive files are present in Storage to test file delivery.
+
+### Next
+- Improve upload lifecycle: resumable/TUS for larger document uploads, visible progress and retry/error feedback, file preview/metadata and robust media-specific handling.
+- Then continue the task-based admin CMS and canonical content/asset architecture proposal. Do not apply schema changes to production without explicit approval.
