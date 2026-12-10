@@ -31,7 +31,7 @@ One stored asset per row, ordered within a collection. Stores bucket/path, origi
 3. Confirm the existing hard-delete trigger function is compatible with these new tables and role behavior.
 4. Decide whether event-linked collections should be hidden when their event is draft/unpublished; current candidate relies on collection publication/visibility, not event status.
 5. The circular cover-asset FK is deferred; test insert/update behavior and ensure a selected cover belongs to the same collection. A future trigger or RPC should enforce same-collection ownership.
-6. Confirm signed-URL Edge Function can authorize collection items (currently existing media URL helper is for `media`, `event`, and executive records; this candidate requires a reviewed collection-item authorization branch before frontend delivery).
+6. Signed-URL source now contains a candidate collection_item branch. It requires the exact item ID, collection ID, stored bucket and stored path to match; requires a published, non-archived, public collection; restricts image assets to gallery and video assets to event-media; and inherits publication/expiry state from a linked event or announcement. The deployed function remains v6 and has NOT been updated. Because verify_jwt=false, this branch deliberately denies student visibility; student access requires a separate authenticated endpoint or a reviewed JWT-verification change.
 7. Add tests for anonymous/student/admin/super-admin reads and writes, archived parents, item ordering, cross-collection cover references, missing objects, and signed URL denial.
 8. Confirm rollback procedure: disable collection UI, remove new triggers/policies/tables only after any uploaded collection assets are safely accounted for.
 
@@ -49,3 +49,14 @@ One stored asset per row, ordered within a collection. Stores bucket/path, origi
 - No modification of existing `media` records.
 - No broad permission changes.
 - No automatic publication of newly uploaded assets.
+
+
+## Signed delivery source candidate — 2026-12-11
+
+- Added a source-only collection_item authorization branch to supabase/functions/get-public-media-url/index.ts.
+- The request must include record_id (asset ID), collection_id, bucket, and path. All identifiers and storage values are checked against the database row; client-supplied paths are never signed unless they exactly match the stored item.
+- Only published, non-archived collections with visibility = public are eligible. Linked events must be published and non-archived. Linked announcements must be published, non-archived, within their publication window and not expired.
+- The asset bucket must match its stored bucket and media kind: images in gallery, videos in event-media.
+- The deployed Edge Function is still version 6 with verify_jwt=false. This code has only been committed to GitHub; it has NOT been deployed to Supabase. No production behavior has changed.
+- Student-visible collection delivery is intentionally unsupported by this public endpoint. Do not treat the presence of an Authorization header as authentication: JWT verification is disabled and the function uses a service-role client.
+- Before deployment, run the signed-delivery negative/positive test matrix, review service-role authorization and confirm the candidate tables exist after separately approved migration.
