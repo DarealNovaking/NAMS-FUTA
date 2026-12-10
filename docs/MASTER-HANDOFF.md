@@ -2148,3 +2148,5 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Known behavior: resumable URL is kept in sessionStorage for the current browser tab/session; the uploader reconciles server offset after a retry. A new upload path is generated per attempt, avoiding object overwrite.
 
 - Extended the same >6 MiB TUS path to generic admin file fields in `src/pages/admin/AdminModulePage.jsx` (event/gallery media, executive photos and website files), with per-field progress text. Smaller files continue using the standard SDK upload.
+
+- Build verification for resumable upload changes: GitHub Actions run 48669886069, commit 8c902369abcca548e51bf36e87b352e58b632844. Install dependencies and Vite Build steps both completed successfully; Pages artifact upload/deployment was still running at the time of this handoff update. This confirms compile/build, not live upload behavior.
