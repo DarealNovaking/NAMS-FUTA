@@ -2146,3 +2146,5 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - No production database, RLS, Storage bucket, Storage policy, Edge Function, or site identity settings were changed.
 - Verification status: source changes committed; GitHub Actions build/deploy verification pending. No real object exists in Storage, so end-to-end transfer, retry/resume after interruption, and admin browser acceptance are NOT yet verified. TinyFish browser credits remain unavailable.
 - Known behavior: resumable URL is kept in sessionStorage for the current browser tab/session; the uploader reconciles server offset after a retry. A new upload path is generated per attempt, avoiding object overwrite.
+
+- Extended the same >6 MiB TUS path to generic admin file fields in `src/pages/admin/AdminModulePage.jsx` (event/gallery media, executive photos and website files), with per-field progress text. Smaller files continue using the standard SDK upload.
