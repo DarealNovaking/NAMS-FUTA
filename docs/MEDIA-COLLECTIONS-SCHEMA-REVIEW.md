@@ -1,0 +1,51 @@
+# Media Collections — Candidate Schema Review
+
+**Status:** Candidate only. Not applied to production.
+**Purpose:** Add first-class multi-asset collections without changing the existing single-file `public.media` workflow.
+
+## Existing production facts checked
+- `public.media` currently stores one `file_path` per record, plus title, description, category, year, event_id, media_type, visibility and archive fields.
+- `public.events` and `public.announcements` exist and can optionally be associated with a collection.
+- The private `gallery` and `event-media` buckets already exist. Existing Storage object management is admin-only. This candidate does not create buckets or change Storage policies.
+- Existing `public.visibility_level`, `public.app_role`, `public.profiles`, `public.prevent_hard_delete()` and `extensions.current_role()` are referenced based on the current production schema/migration history.
+- Existing media rows are not migrated, rewritten or deleted.
+
+## Proposed model
+### `media_collections`
+One album/editorial grouping, with title, slug, description, category, year, optional event or announcement association, visibility, publication state, cover asset and archive metadata.
+
+### `media_collection_items`
+One stored asset per row, ordered within a collection. Stores bucket/path, original filename, MIME type, byte size, image/video kind, caption, accessibility alt text, creator credit and rights note.
+
+## Security model in candidate SQL
+- RLS enabled on both tables.
+- Public users see only published, non-archived public collections and their items.
+- Authenticated students may see published student-visible collections and items.
+- Admin/super-admin retain management access.
+- Hard-delete protection is attached to both tables using the existing archive guard.
+- No Storage policy is changed. Assets remain in existing private buckets and must be delivered through the established signed-URL path after record/collection authorization.
+
+## Important review issues before applying
+1. Confirm `extensions.current_role()` is still the intended live role helper and its grants/search_path are correct.
+2. Confirm the exact `visibility_level` enum values and role enum values in the live database.
+3. Confirm the existing hard-delete trigger function is compatible with these new tables and role behavior.
+4. Decide whether event-linked collections should be hidden when their event is draft/unpublished; current candidate relies on collection publication/visibility, not event status.
+5. The circular cover-asset FK is deferred; test insert/update behavior and ensure a selected cover belongs to the same collection. A future trigger or RPC should enforce same-collection ownership.
+6. Confirm signed-URL Edge Function can authorize collection items (currently existing media URL helper is for `media`, `event`, and executive records; this candidate requires a reviewed collection-item authorization branch before frontend delivery).
+7. Add tests for anonymous/student/admin/super-admin reads and writes, archived parents, item ordering, cross-collection cover references, missing objects, and signed URL denial.
+8. Confirm rollback procedure: disable collection UI, remove new triggers/policies/tables only after any uploaded collection assets are safely accounted for.
+
+## Recommended implementation sequence
+1. Review and refine candidate SQL.
+2. Apply only after explicit approval.
+3. Add admin collection CRUD and multi-file uploader with progress/retry.
+4. Extend signed-URL function with strict collection/item/path checks.
+5. Add public collection listing/detail routes and accessible image/video rendering.
+6. Run actor-based RLS tests and real upload/view/delete/restore tests.
+
+## Deliberately not included
+- No production SQL execution.
+- No Storage bucket or Storage policy changes.
+- No modification of existing `media` records.
+- No broad permission changes.
+- No automatic publication of newly uploaded assets.
