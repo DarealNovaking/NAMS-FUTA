@@ -2133,3 +2133,6 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 ### Next
 - Improve upload lifecycle: resumable/TUS for larger document uploads, visible progress and retry/error feedback, file preview/metadata and robust media-specific handling.
 - Then continue the task-based admin CMS and canonical content/asset architecture proposal. Do not apply schema changes to production without explicit approval.
+
+- Follow-up implementation detail: Digital Library retains uncategorised public documents while excluding the Downloads category subtree; Downloads is restricted to that subtree. The category IDs are looked up from live public taxonomy at runtime, not hard-coded. A missing/failed taxonomy read now surfaces as a listing error rather than silently misclassifying content.
+- Project detail routing is now explicitly registered in the SPA router so project cards/search results resolve to the existing project detail page instead of falling back to search.
