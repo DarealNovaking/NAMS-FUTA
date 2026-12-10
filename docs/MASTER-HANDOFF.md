@@ -2189,3 +2189,15 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 
 - Follow-up live validation: confirmed enum values are exactly `app_role = student/admin/super_admin` and `visibility_level = public/student/admin`; both `extensions.current_role()` and `public.current_role()` exist as SECURITY DEFINER functions; `public.prevent_hard_delete()` exists as SECURITY INVOKER. Candidate uses the extensions helper consistent with recent hardening migrations.
 - Strengthened candidate cover-image integrity with a deferred constraint trigger so a collection cannot reference an asset belonging to a different collection.
+
+
+## 2026-12-11 — Collection asset signed-delivery source candidate
+
+- Inspected the deployed get-public-media-url Edge Function: ACTIVE version 6, verify_jwt=false; it uses the Supabase service-role key. The deployed source matches the existing repository source before this change.
+- Added a source-only collection_item authorization branch to supabase/functions/get-public-media-url/index.ts. It requires the asset ID, collection ID, bucket and exact stored path to match; enforces public + published + non-archived collection state; validates image/gallery and video/event-media bucket pairing; and inherits publication state from linked events and announcements.
+- Student-visible collections are intentionally denied by this public endpoint. JWT verification is disabled, so an Authorization header cannot be treated as proof of a student identity. A separate authenticated delivery path is required for student access.
+- GitHub source commit: 0bcc8e5ec5edd9129ffefa6cea16990c16f317d8.
+- Updated the media-collections schema review with the security model and deployment gate.
+- NOT deployed to Supabase. The active production function remains version 6. No database migration, RLS, Storage policy, bucket setting, or existing record was changed.
+- Not yet verified: Deno type-check, deployed invocation, valid/invalid signed-URL test cases, actual Storage objects, and authenticated/student access. The candidate tables do not yet exist in production, so collection asset delivery cannot be exercised end-to-end.
+- Next: add a formal positive/negative authorization test matrix and static validation; then request explicit approval before deploying the Edge Function or applying the collection schema.
