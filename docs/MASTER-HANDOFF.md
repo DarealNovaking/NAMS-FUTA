@@ -2103,3 +2103,5 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Fixed event detail pages to request and display their already-supported signed cover image from the private `event-media` bucket using the existing `get-public-media-url` authorization path.
 - No production database, Storage bucket, RLS policy or Edge Function was changed. No uploaded objects currently exist, so real media playback and signed cover delivery remain unverified until content is uploaded.
 - Verification: source changes committed; GitHub Pages build/deploy result must be checked before treating this batch as deployed. Mobile playback, signed URL authorization and actual event-cover display remain manual acceptance items.
+
+- Follow-up category picker fix: child categories marked `is_public = false` are now excluded from the document uploader, matching the visibility rule already applied to top-level categories. This prevents staff from assigning public-facing documents to hidden taxonomy entries by mistake. No database records or category visibility flags were changed.
