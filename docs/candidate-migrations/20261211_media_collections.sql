@@ -128,4 +128,28 @@ alter table public.media_collections
   foreign key (cover_asset_id) references public.media_collection_items(id)
   on delete set null deferrable initially deferred;
 
+-- Prevent a collection from selecting another collection's asset as its cover.
+create or replace function public.validate_media_collection_cover()
+returns trigger language plpgsql set search_path = ''
+as $
+begin
+  if new.cover_asset_id is not null and not exists (
+    select 1
+    from public.media_collection_items i
+    where i.id = new.cover_asset_id
+      and i.collection_id = new.id
+  ) then
+    raise exception 'Cover asset must belong to the same media collection'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists validate_media_collection_cover on public.media_collections;
+create constraint trigger validate_media_collection_cover
+after insert or update of cover_asset_id on public.media_collections
+deferrable initially deferred
+for each row execute function public.validate_media_collection_cover();
+
 commit;
