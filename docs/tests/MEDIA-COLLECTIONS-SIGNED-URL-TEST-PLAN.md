@@ -1,0 +1,50 @@
+# Media Collections — Signed URL Authorization Test Plan
+
+**Status:** Required before deploying the collection-item Edge Function branch.
+**Environment:** Supabase staging/test project preferred. Do not create test rows or Storage objects in production without explicit approval.
+
+## Positive cases
+
+1. Published, non-archived public collection; valid image item in gallery; exact item ID, collection ID, bucket and path → signed URL returned.
+2. Same for a video item in event-media → signed URL returned.
+3. Public collection linked to a published, non-archived event → signed URL returned.
+4. Public collection linked to a published announcement within its publish/expiry window → signed URL returned.
+5. Expiry parameter below/above bounds → TTL clamped to 60/3600 seconds.
+
+## Negative cases — must fail closed
+
+1. Missing collection_id → HTTP 400.
+2. Unknown item ID → HTTP 403.
+3. Item belongs to another collection → HTTP 403.
+4. Supplied path differs from stored file_path → HTTP 403; no URL generated.
+5. Supplied bucket differs from stored storage_bucket → HTTP 403; no URL generated.
+6. Image item stored in event-media or video item stored in gallery → HTTP 403.
+7. Collection is draft/unpublished → HTTP 403.
+8. Collection is archived → HTTP 403.
+9. Collection visibility is student or admin → HTTP 403 from this public endpoint.
+10. Linked event is draft, unpublished or archived → HTTP 403.
+11. Linked announcement is unpublished, archived, not yet scheduled or expired → HTTP 403.
+12. Asset object is missing from Storage → no usable signed URL; return controlled error.
+13. Unsupported record_type → HTTP 400.
+14. Request attempts arbitrary bucket/path signing without a matching database row → HTTP 403.
+
+## Operational / regression checks
+
+- Existing media, executive, announcement, alumni and event record types continue to behave exactly as before.
+- CORS preflight and POST-only behavior remain intact.
+- Confirm the deployed function version/source hash after deployment.
+- Confirm signed URL expiry and that private bucket objects are not directly accessible without a signed URL.
+- Test anonymous access. Do not infer student identity from an Authorization header while verify_jwt=false.
+- If student-visible collections are required, test a separate endpoint that verifies the JWT and checks the user's authenticated role before signing.
+- Confirm logs do not include service-role secrets or full signed URLs.
+
+## Release gate
+
+Do not deploy until:
+- the media_collections and media_collection_items migration has been explicitly approved and applied in the target test environment;
+- every negative case above is denied;
+- both positive media types work;
+- regression tests pass;
+- rollback and deployed-version verification are documented.
+
+No production database, Storage object, RLS policy, Storage policy or Edge Function is modified by this test plan.
