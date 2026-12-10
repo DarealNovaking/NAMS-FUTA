@@ -2164,3 +2164,13 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Limitations: no dedicated author/creator display, excerpt field, tags, revision history, approval workflow, scheduled publishing worker or multi-image article gallery yet. Publication visibility is enforced by the existing public query time filters, not by a scheduler that flips the `published` flag.
 
 - Final content-publishing batch verification: GitHub Actions run 48670635216 completed SUCCESS for commit 0ed7a53d75afe4ffbd70591e01b54321918399a3. Both build and GitHub Pages deploy jobs passed. This is deployment/build evidence only; no live browser/editor or actual uploaded-file acceptance test was performed.
+
+
+## 2026-12-11 — Admin dashboard task-first entry points
+- Added a task-oriented quick-workflow section above the database/module directory in the admin dashboard.
+- Direct entry points now guide staff to the existing workflows for publishing a write-up, uploading a document, adding media, and creating an event, with plain-language descriptions of what each workflow accepts.
+- Kept the existing module directory, counts, audit trail, role checks and routes intact; this is an additional navigation layer, not a new permission path.
+- Added responsive two-column/one-column styling and reduced-motion handling.
+- No database, RLS, Storage policy, bucket, Edge Function, site identity or content record was changed.
+- Verification: source-level route targets were checked against the existing AdminPage module dispatch and current module configuration. GitHub Actions build/deploy verification is pending. No authenticated browser usability test was performed.
+- Next architecture item: design the reusable multi-asset/collection model (ordered media assets, captions, alt text, credits, rights and event/article association) as a candidate migration and review package only. Do not apply it to production until the schema, RLS, storage authorization and rollback plan are reviewed and explicitly approved.
