@@ -21,9 +21,9 @@ export default function AdminDashboard({ profile, onSignOut }) {
     let active = true;
     (async () => {
       if (!supabase) return;
-      const tables = modules.map(({ table }) => table).filter((table) => !['handover', 'settings', 'admins', 'activity'].includes(table));
-      const results = await Promise.all(tables.map(async (table) => [table, await supabase.from(table).select('id', { count: 'exact', head: true })]));
-      const next = Object.fromEntries(results.map(([table, result]) => [table, result.count ?? 0]));
+      const tables = modules.map(({ table }) => ({ key: table, source: table === 'members' ? 'membership_records' : table })).filter(({ key }) => !['handover', 'settings', 'admins', 'activity'].includes(key));
+      const results = await Promise.all(tables.map(async ({ key, source }) => [key, await supabase.from(source).select('id', { count: 'exact', head: true })]));
+      const next = Object.fromEntries(results.map(([key, result]) => [key, result.count ?? 0]));
       const logs = await supabase.from('activity_logs').select('id,action,resource_type,resource_id,metadata,created_at').order('created_at', { ascending: false }).limit(8);
       if (active) { setCounts(next); setRecent(logs.data || []); setLoading(false); }
     })();
