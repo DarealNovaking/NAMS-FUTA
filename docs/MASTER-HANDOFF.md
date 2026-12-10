@@ -2174,3 +2174,15 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - No database, RLS, Storage policy, bucket, Edge Function, site identity or content record was changed.
 - Verification: source-level route targets were checked against the existing AdminPage module dispatch and current module configuration. GitHub Actions build/deploy verification is pending. No authenticated browser usability test was performed.
 - Next architecture item: design the reusable multi-asset/collection model (ordered media assets, captions, alt text, credits, rights and event/article association) as a candidate migration and review package only. Do not apply it to production until the schema, RLS, storage authorization and rollback plan are reviewed and explicitly approved.
+
+
+## 2026-12-11 — Media collections candidate foundation
+- Confirmed dashboard quick-workflow deployment: GitHub Actions run 48671313469 completed successfully for commit 12dd598c7232c0f0111f25889044350f039d2ad9.
+- Queried live information_schema for media, events, announcements, documents and archive_categories. The current media table is single-file-per-row; it already has media_type, visibility, event_id and archive fields. Events and announcements exist for optional collection association.
+- Added a candidate-only schema for media_collections and media_collection_items, including ordered assets, caption, alt text, creator credit, rights note, MIME type, size, event/announcement association, publication/visibility and archive fields.
+- Added proposed RLS policies, indexes, updated_at trigger and existing hard-delete guard attachment in candidate SQL.
+- Added a detailed review document covering live facts, security model, open questions, signed-URL requirement, actor tests and rollback sequence.
+- Candidate files are stored under docs/candidate-migrations and docs; they are NOT in supabase/migrations and were NOT applied to production.
+- No production database writes, schema changes, Storage bucket/policy changes, Edge Function changes or existing media-row changes were made.
+- Important unresolved implementation requirement: existing get-public-media-url helper does not yet authorize media_collection_items. A strict record/path authorization branch must be implemented and tested before public collection assets can be displayed.
+- Next: review candidate SQL against exact live enum/function definitions; refine cover-asset same-collection integrity; then, after explicit approval, apply schema and implement signed delivery + admin collection workflow.
