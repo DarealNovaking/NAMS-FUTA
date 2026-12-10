@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Archive, Check, FileText, Loader2, Pencil, Plus, RotateCcw, Search, Upload, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getCurrentProfile } from '../../lib/auth';
+import { uploadStorageFileResumable } from '../../lib/resumableStorageUpload';
 
 const BUCKET = 'archive-documents';
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const RESUMABLE_THRESHOLD = 6 * 1024 * 1024;
 const ALLOWED_TYPES = {
   'application/pdf': '.pdf',
   'application/msword': '.doc',
@@ -75,6 +77,7 @@ export default function AdminDocuments() {
   const [form, setForm] = useState(EMPTY);
   const [file, setFile] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [profile, setProfile] = useState(null);
 
   async function load() {
@@ -215,12 +218,22 @@ export default function AdminDocuments() {
   async function uploadFile(selectedFile) {
     const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '-');
     const path = `${new Date().getFullYear()}/${crypto.randomUUID()}-${safeName}`;
-    const result = await supabase.storage.from(BUCKET).upload(path, selectedFile, {
-      upsert: false,
-      contentType: selectedFile.type,
-      cacheControl: '3600',
-    });
-    if (result.error) throw result.error;
+    if (selectedFile.size > RESUMABLE_THRESHOLD) {
+      await uploadStorageFileResumable({
+        bucket: BUCKET,
+        path,
+        file: selectedFile,
+        onProgress: setUploadProgress,
+      });
+    } else {
+      const result = await supabase.storage.from(BUCKET).upload(path, selectedFile, {
+        upsert: false,
+        contentType: selectedFile.type,
+        cacheControl: '3600',
+      });
+      if (result.error) throw result.error;
+      setUploadProgress(100);
+    }
     return { path, name: selectedFile.name, type: selectedFile.type, size: selectedFile.size };
   }
 
@@ -252,6 +265,7 @@ export default function AdminDocuments() {
     }
 
     setSaving(true);
+    setUploadProgress(0);
     let uploadedPath = null;
 
     try {
@@ -310,10 +324,12 @@ export default function AdminDocuments() {
 
       setShow(false);
       setFile(null);
+      setUploadProgress(0);
       await load();
     } catch (err) {
       if (uploadedPath) await removeStorageFile(uploadedPath);
       setError(err?.message || 'Could not save document.');
+      setUploadProgress(0);
     } finally {
       setSaving(false);
     }
@@ -427,7 +443,15 @@ export default function AdminDocuments() {
                 <Upload size={16} />
                 <span>{file ? `${file.name} · ${formatBytes(file.size)}` : (editing?.file_name ? `Replace: ${editing.file_name}` : 'Attach PDF, Word, PowerPoint, Excel or text file')}</span>
                 <input type="file" accept={Object.values(ALLOWED_TYPES).join(',')} onChange={handleFile} />
+                <small>Files above 6 MB use resumable uploads with automatic retry. Maximum 50 MB.</small>
               </label>
+              {saving && file && (
+                <div className="full admin-upload-progress" role="status" aria-live="polite">
+                  <div><span>{file.size > RESUMABLE_THRESHOLD ? 'Resumable upload' : 'Uploading file'} · {uploadProgress}%</span><span>{formatBytes(file.size)}</span></div>
+                  <progress max="100" value={uploadProgress} aria-label="File upload progress" />
+                  <small>Keep this window open until the document is saved.</small>
+                </div>
+              )}
             </div>
 
             <div className="admin-modal-actions">
