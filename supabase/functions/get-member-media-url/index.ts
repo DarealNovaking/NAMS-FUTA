@@ -107,7 +107,7 @@ Deno.serve(async (req: Request) => {
         .select("id,status,archived_at")
         .eq("id", collection.event_id)
         .maybeSingle();
-      if (error || !event || event.status !== "published" || event.archived_at) {
+      if (error || !event || ['draft', 'unpublished'].includes(event.status) || event.archived_at) {
         return json({ error: "Linked event is not currently public" }, 403);
       }
     }
