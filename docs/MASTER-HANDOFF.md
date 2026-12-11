@@ -2224,3 +2224,18 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Security review found the initial candidate student RLS predicate (`auth.uid() IS NOT NULL`) was too broad, because live `profiles` RLS does not allow students to SELECT their own profile row. Candidate migration now uses a boolean-only `public.is_active_student()` SECURITY DEFINER helper (empty search_path, fully qualified references, execute granted only to authenticated) and checks an active database profile with role exactly `student`. Both collection and item policies use it. Candidate SQL commit: `aaf587517e0905bd60d27f05768ecc450f08ec50`; review update: `d80f56b75f1453fe4bf46a1ea8c49a7b8b2e02be`. Not applied to production; isolated actor tests still required.
 
 - Deno CI now passes for both Edge Function sources: workflow run `48686365608`, commit `41bde9fc86248f5abff0807b5beba74ee2a66397` (public and authenticated member media functions both type-checked successfully). This verifies TypeScript/Deno type-check only; it does not exercise authorization logic, Storage signing, or deployed behavior.
+
+
+## 2026-12-11 — Authenticated media collection delivery candidate
+
+- Discovered the repository already had `supabase/functions/get-member-media-url/index.ts` and a Deno workflow checking it; reused this implementation rather than keeping a duplicate endpoint.
+- Extended the existing member endpoint to support `student` visibility for active students/admins/super-admins and `admin` visibility for active admins/super-admins. It verifies the bearer token using Supabase Auth, requires an active profile, checks exact asset/collection/bucket/path ownership, and signs only the database-stored object.
+- Configured `supabase/config.toml` with `[functions.get-member-media-url] verify_jwt = true`. The public endpoint remains separately configured as JWT-off and public-collection-only.
+- Removed the temporary duplicate `get-authenticated-media-url` function files after discovering the pre-existing member endpoint.
+- Tightened candidate migration RLS using `public.current_active_role()`, a SECURITY DEFINER helper with empty search_path that returns NULL unless the caller has an active profile. This is necessary because the live `profiles` table has no student self-select policy; direct profile subqueries in RLS would not work as intended.
+- Fixed SQL function dollar-quoting in the candidate migration and removed the redundant `is_active_student()` helper from that candidate.
+- Added config-path triggers to the existing Edge Function Deno-check workflow. It checks both public and member function sources.
+- Production function inventory currently shows only `get-public-media-url` v6, `get-public-file-url` v4, `admin-account-management` v3 and `admin-site-settings` v3. `get-member-media-url` is NOT deployed. No function was deployed.
+- No production DB schema, RLS, Storage policies, buckets, objects or content records changed.
+- Not yet verified: Deno CI outcome for latest commits, JWT runtime tests, actor RLS tests, actual signed URL object access, and student/admin browser flow.
+- Next: run Deno workflow; then review candidate SQL end-to-end and request explicit approval before applying schema or deploying either media function.
