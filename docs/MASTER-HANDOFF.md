@@ -2203,3 +2203,16 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Next: add a formal positive/negative authorization test matrix and static validation; then request explicit approval before deploying the Edge Function or applying the collection schema.
 
 - Added the pre-deployment authorization test matrix at docs/tests/MEDIA-COLLECTIONS-SIGNED-URL-TEST-PLAN.md (commit bbbe3624e44858b501a5197c8c5330b1bd37945a). It covers valid image/video delivery, mismatched IDs/path/bucket, unpublished/archived/expired parents, student/admin visibility denial, missing objects and regression checks.
+
+
+## 2026-12-11 — Authenticated student collection delivery source
+
+- Re-queried live `public.profiles` columns: `id`, `role`, `is_active` and profile metadata fields. Confirmed live enum values: `app_role = student/admin/super_admin`; `visibility_level = public/student/admin`.
+- Confirmed production collection tables are not present yet; the media-collection schema remains candidate-only.
+- Added `supabase/functions/get-member-media-url/index.ts` and strict Deno config. It validates the actual bearer JWT with Supabase Auth, then checks the active database profile role; it does not trust user metadata. It serves only published, non-archived student-visible collections and enforces exact item/collection/path/bucket matches plus linked event/announcement publication windows.
+- Public collections remain on `get-public-media-url`; the member endpoint only serves student visibility. Active admin/super_admin profiles are permitted to preview published student-visible assets.
+- New source commits: endpoint `55a0b23e9cddd4de0cc5b5bcd8365c1846516232`; Deno config `0fc097397c92e357d646cc8478a07f5f5a189c93`; error-status correction `a13055d9e40b0beb4b01809ebaa78bf90e8fe206`.
+- Expanded `docs/tests/MEDIA-COLLECTIONS-SIGNED-URL-TEST-PLAN.md` for authenticated positive/negative cases (commit `29fd626b7c0d66be83da8a34e743cac5579a8037`) and updated schema review (commit `8d7c2c5330f48b93e223b39fb8b43ea3958ef2fe`).
+- Production deployment gate: keep Supabase JWT verification enabled (`verify_jwt=true)); never deploy this endpoint with `--no-verify-jwt`. Handler also calls `auth.getUser(token)` and checks `profiles.role,is_active`.
+- NOT deployed. No production database, RLS, Storage policy, bucket setting, existing record, or Edge Function was changed. Live invocation remains blocked until candidate tables are approved/applied.
+- Not yet verified: Deno type-check, deployed JWT setting, real student/admin JWT tests, signed URL generation against real objects, and browser playback.
