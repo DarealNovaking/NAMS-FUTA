@@ -127,11 +127,7 @@ using (
         c.visibility = 'public'::public.visibility_level
         or (
           c.visibility = 'student'::public.visibility_level
-          and exists (
-            select 1 from public.profiles p
-            where p.id = (select auth.uid()) and p.is_active = true
-              and p.role = any (array['student'::public.app_role,'admin'::public.app_role,'super_admin'::public.app_role])
-          )
+          and (select public.current_active_role()) = any (array['student'::public.app_role,'admin'::public.app_role,'super_admin'::public.app_role])
         )
         or (
           c.visibility = 'admin'::public.visibility_level
