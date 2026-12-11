@@ -106,3 +106,12 @@ Negative:
 - archived or unpublished collection: hidden from every non-admin; archived rows remain hidden even to admin SELECT policy unless separately managed through the intended admin path.
 
 The candidate SQL is not yet applied, so this matrix is a required test specification, not a claim of passing tests.
+
+
+## Linked parent visibility
+
+- Public/student collection linked to event with status `draft` or `unpublished` → collection and items hidden; signed URL denied.
+- Public/student collection linked to event with any currently public event status (not `draft`/ `unpublished`) and no archive timestamp → may be listed; signed URL allowed if all other checks pass.
+- Public/student collection linked to archived event → hidden/denied.
+- Public/student collection linked to announcement not published, scheduled for the future, expired or archived → hidden/denied.
+- Admin collection management can still inspect draft parent associations; delivery remains denied until parent is public.
