@@ -135,6 +135,6 @@ Deno.serve(async (req: Request) => {
     return json({ url: signed.signedUrl, expires_in: ttl });
   } catch (error) {
     console.error("get-member-media-url error:", error);
-    return json({ error: "Invalid request or internal server error" }, 400);
+    return json({ error: "Internal server error" }, 500);
   }
 });
