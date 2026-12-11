@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 
 select ok(
   to_regclass('public.media_collections') is not null
@@ -66,6 +66,15 @@ select ok(
       and qual ilike '%media_collections%' and qual ilike '%current_active_role%'
   ),
   'item read policy inherits parent collection visibility'
+);
+
+select ok(
+  exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='media_collections' and cmd='SELECT'
+      and qual ilike '%events%' and qual ilike '%announcements%'
+  ),
+  'public and student collection reads inherit linked event and announcement publication state'
 );
 
 select ok(
