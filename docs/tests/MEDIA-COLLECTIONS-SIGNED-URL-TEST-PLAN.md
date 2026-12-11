@@ -48,3 +48,32 @@ Do not deploy until:
 - rollback and deployed-version verification are documented.
 
 No production database, Storage object, RLS policy, Storage policy or Edge Function is modified by this test plan.
+
+
+## Authenticated student-collection endpoint
+
+Endpoint: `get-member-media-url`. It must be deployed with JWT verification enabled (`verify_jwt=true)); the handler independently validates the bearer token using Supabase Auth and checks the live `profiles` row.
+
+Positive:
+1. Valid JWT for active student + published, non-archived student-visible collection + matching image asset in gallery → signed URL.
+2. Same for video asset in event-media → signed URL.
+3. Active admin/super_admin may retrieve a published student-visible collection for administrative review.
+4. TTL is clamped to 60–3600 seconds.
+
+Negative:
+1. Missing/invalid/expired JWT → 401.
+2. Valid Auth user with no profile, inactive profile, or unsupported role → 403.
+3. Student JWT with public collection → denied by this member-only endpoint; public endpoint serves public collections.
+4. Anonymous request → rejected by gateway and/or handler.
+5. Collection is public/admin visibility, unpublished or archived → 403.
+6. Item/collection ID mismatch, bucket mismatch, path mismatch, unsupported bucket or media-kind/bucket mismatch → 403.
+7. Linked event is not published or is archived → 403.
+8. Linked announcement is unpublished, archived, scheduled for the future or expired → 403.
+9. Missing Storage object → controlled failure; no URL.
+10. Admin role in user metadata without matching active database profile → denied.
+
+Deployment requirements:
+- Confirm the Supabase function settings show JWT verification enabled. Never deploy with `--no-verify-jwt`.
+- Verify the function version and `verify_jwt` setting after deployment.
+- Test with real student/admin JWTs in a non-production test environment first.
+- No production deployment has been performed as part of this code preparation.
