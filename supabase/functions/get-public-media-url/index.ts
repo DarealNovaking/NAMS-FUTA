@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
             .select("id,status,archived_at")
             .eq("id", data.event_id)
             .maybeSingle();
-          valid = Boolean(event && event.status === "published" && !event.archived_at);
+          valid = Boolean(event && !['draft', 'unpublished'].includes(event.status) && !event.archived_at);
         }
       }
     } else if (record_type === "collection_item") {
@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
           .select("id,status,archived_at")
           .eq("id", collection.event_id)
           .maybeSingle();
-        valid = Boolean(event && event.status === "published" && !event.archived_at);
+        valid = Boolean(event && !['draft', 'unpublished'].includes(event.status) && !event.archived_at);
       }
 
       if (valid && collection?.announcement_id) {
