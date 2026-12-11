@@ -59,6 +59,7 @@ jobs:
           set -euo pipefail
           cp supabase/candidate-migrations/20261130100000_phase2_restrict_public_table_privileges.sql supabase/migrations/20261130100000_phase2_restrict_public_table_privileges.sql
           cp supabase/candidate-migrations/20261130110000_phase2_rls_policy_consolidation.sql supabase/migrations/20261130110000_phase2_rls_policy_consolidation.sql
+          cp supabase/candidate-migrations/20261211100000_media_collections.sql supabase/migrations/20261211100000_media_collections.sql
 
       - name: Recreate isolated database with candidate RLS migration
         run: supabase db reset --local --no-seed
