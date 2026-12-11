@@ -2242,3 +2242,11 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 
 - Superseding RLS note: the final media-collection candidate no longer contains the redundant `is_active_student()` helper. It uses `public.current_active_role()`, a SECURITY DEFINER function with empty search_path that returns NULL for anonymous/missing/inactive profiles and the actual active database role otherwise; execute is revoked from PUBLIC and granted to anon/authenticated for RLS evaluation. The student-only endpoint's active-profile gate remains separately enforced. The helper is safe for anonymous RLS evaluation and does not expose profile fields.
 - Corrected both candidate PL/pgSQL function bodies to use paired `$$` delimiters; removed a malformed single-dollar delimiter found during source review. Mirrored final candidate SQL to `supabase/candidate-migrations/20261211100000_media_collections.sql` (commit `1706addbeddb39a70e3dfe60d11f430b0da409e1`) and added 15 pgTAP structural/security checks in `supabase/candidate-tests/media_collections_candidate.test.sql` (commit `cdc08dbbde347b0f620efde960ed0a12848afbce`). Updated isolated replay workflow to include the candidate (commit `e093c910225c9cac12e5aa1ee02c8f0c05346ca3`). The latest migration replay is running; results must be checked before declaring candidate SQL validated.
+
+
+### Verification follow-up — authenticated delivery and candidate RLS
+
+- GitHub Actions Edge Function check run `48686799389` completed SUCCESS for commit `7eef03d99123261509a626d8bd8e12c0d94698d4`. Both `get-public-media-url` and `get-member-media-url` passed Deno type-check.
+- The isolated local migration replay run `48686778830` was still IN PROGRESS at local Supabase startup when last checked; it had not yet reached candidate migration replay or pgTAP assertions. Do not call candidate SQL validated until that run completes successfully.
+- Confirmed `docs/candidate-migrations/20261211_media_collections.sql` and `supabase/candidate-migrations/20261211100000_media_collections.sql` are byte-identical; the latter is the exact candidate copied into the isolated workflow.
+- The isolated replay is not connected to production. No production schema, Edge Function, RLS, Storage policy, bucket, or object has been changed.
