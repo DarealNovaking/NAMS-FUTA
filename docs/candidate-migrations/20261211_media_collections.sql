@@ -156,7 +156,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$$$;
+$;
 
 drop trigger if exists set_media_collection_updated_at on public.media_collections;
 create trigger set_media_collection_updated_at
