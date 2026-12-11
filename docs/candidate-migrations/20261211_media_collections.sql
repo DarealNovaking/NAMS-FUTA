@@ -131,8 +131,7 @@ using (
         )
         or (
           c.visibility = 'admin'::public.visibility_level
-          and extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
-          and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+          and (select public.current_active_role()) = any (array['admin'::public.app_role,'super_admin'::public.app_role])
         )
       )
   )
