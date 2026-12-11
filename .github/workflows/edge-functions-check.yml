@@ -26,6 +26,6 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check public media URL function
-        run: deno check supabase/functions/get-public-media-url/index.ts
+        run: deno check --config supabase/functions/get-public-media-url/deno.json supabase/functions/get-public-media-url/index.ts
       - name: Type-check authenticated member media URL function
         run: deno check --config supabase/functions/get-member-media-url/deno.json supabase/functions/get-member-media-url/index.ts
