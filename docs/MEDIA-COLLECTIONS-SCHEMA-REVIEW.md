@@ -91,3 +91,15 @@ One stored asset per row, ordered within a collection. Stores bucket/path, origi
 - Confirmed the production project currently has no deployed `get-member-media-url` function. This is source/config only; no deployment has occurred.
 - The collection RLS candidate now uses a narrowly scoped `public.current_active_role()` SECURITY DEFINER helper. It returns the caller's role only when an active profile exists, has an empty search_path, and is executable only by anon/authenticated (anonymous receives NULL because `auth.uid()` is NULL). This avoids direct student SELECT dependency on `profiles`, whose current live RLS policy does not permit student self-select.
 - Candidate SQL remains review-only. Validate the helper and RLS with anon, active student, inactive account, admin and super-admin actors before any migration approval.
+
+
+## Superseding RLS design correction — active-role helper
+
+The earlier note describing `public.is_active_student()` is superseded by the final candidate SQL. The live `profiles` table has no student self-SELECT policy, so the candidate now uses a single boolean-safe role lookup with the actual role:
+
+- `public.current_active_role()` is SECURITY DEFINER, stable, has an empty search_path, and returns the role only when a matching profile exists and `is_active=true`. It returns NULL for anonymous, missing or inactive profiles; unlike `current_role()`, it does not default those cases to student.
+- Execute is revoked from PUBLIC and granted only to anon/authenticated because anonymous RLS evaluation must be able to evaluate the helper; no profile columns are returned.
+- Collection and item RLS policies compare the returned role to the allowed visibility roles. Admin/super_admin can manage and view archived/unpublished records via their separate ALL policy.
+- The redundant `is_active_student()` helper was removed from the final candidate SQL.
+- Fixed the dollar-quoted PL/pgSQL bodies for both updated_at and cover ownership trigger functions. The final candidate SQL now uses paired `$$` delimiters.
+- The exact SQL is mirrored to `supabase/candidate-migrations/20261211100000_media_collections.sql` for isolated local replay only. It remains outside `supabase/migrations` and is not applied to production.
