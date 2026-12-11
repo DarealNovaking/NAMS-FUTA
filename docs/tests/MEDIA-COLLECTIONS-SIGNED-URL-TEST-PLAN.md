@@ -103,7 +103,7 @@ Negative:
 - inactive profile: no student/admin collection access and no management rights.
 - active admin: public + student + admin collections; management allowed.
 - active super_admin: same as admin.
-- archived or unpublished collection: hidden from every non-admin; archived rows remain hidden even to admin SELECT policy unless separately managed through the intended admin path.
+- archived or unpublished collection: hidden from anon/student; active admin/super_admin can still inspect/manage archived and unpublished rows through the separate ALL policy.
 
 The candidate SQL is not yet applied, so this matrix is a required test specification, not a claim of passing tests.
 
