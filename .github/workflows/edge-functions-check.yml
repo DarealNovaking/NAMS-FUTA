@@ -1,0 +1,31 @@
+name: Check Supabase Edge Functions
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/edge-functions-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/edge-functions-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check public media URL function
+        run: deno check supabase/functions/get-public-media-url/index.ts
+      - name: Type-check authenticated member media URL function
+        run: deno check --config supabase/functions/get-member-media-url/deno.json supabase/functions/get-member-media-url/index.ts
