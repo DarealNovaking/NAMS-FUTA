@@ -77,3 +77,32 @@ Deployment requirements:
 - Verify the function version and `verify_jwt` setting after deployment.
 - Test with real student/admin JWTs in a non-production test environment first.
 - No production deployment has been performed as part of this code preparation.
+
+
+## Authenticated member endpoint cases (`get-member-media-url`, verify_jwt=true)
+
+Positive:
+- Active student + published, non-archived `student` collection → signed URL for exact matching item.
+- Active admin/super-admin + published `student` collection → signed URL.
+- Active admin/super-admin + published, non-archived `admin` collection → signed URL.
+- Linked event/announcement meets its publication window → signed URL.
+
+Negative:
+- Missing, malformed, expired or revoked bearer token → 401.
+- Auth user has no profile or `is_active=false` → 403.
+- Student role requests an `admin` collection → 403.
+- Any role requests a draft or archived collection → 403.
+- Item/collection ID mismatch, path mismatch, bucket mismatch, invalid media/bucket pairing → 403.
+- Linked event unpublished/archived or linked announcement unpublished/scheduled/expired/archived → 403.
+- Anonymous request to this function → denied by platform JWT verification and/or explicit token validation.
+
+## RLS actor matrix for candidate migration
+
+- anon: public published collection only; student/admin collections hidden; active-role helper returns NULL.
+- active student: public + student published collections; admin visibility hidden.
+- inactive profile: no student/admin collection access and no management rights.
+- active admin: public + student + admin collections; management allowed.
+- active super_admin: same as admin.
+- archived or unpublished collection: hidden from every non-admin; archived rows remain hidden even to admin SELECT policy unless separately managed through the intended admin path.
+
+The candidate SQL is not yet applied, so this matrix is a required test specification, not a claim of passing tests.
