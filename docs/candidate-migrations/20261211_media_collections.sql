@@ -64,7 +64,7 @@ $;
 
 revoke all on function public.current_active_role() from public;
 revoke all on function public.current_active_role() from anon;
-grant execute on function public.current_active_role() to authenticated;
+grant execute on function public.current_active_role() to anon, authenticated;
 
 -- Expose only a boolean for active student eligibility; do not grant
 -- student clients direct SELECT access to profiles.
