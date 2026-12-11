@@ -54,13 +54,13 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select p.role
   from public.profiles p
   where p.id = (select auth.uid())
     and p.is_active = true
   limit 1;
-$;
+$$;
 
 revoke all on function public.current_active_role() from public;
 revoke all on function public.current_active_role() from anon;
@@ -74,7 +74,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1
     from public.profiles p
@@ -82,7 +82,7 @@ as $
       and p.is_active = true
       and p.role = 'student'::public.app_role
   );
-$;
+$$;
 
 revoke all on function public.is_active_student() from public;
 grant execute on function public.is_active_student() to authenticated;
@@ -172,12 +172,12 @@ for each row execute function public.prevent_hard_delete();
 
 create or replace function public.set_media_collection_updated_at()
 returns trigger language plpgsql set search_path = ''
-as $$
+as $$$
 begin
   new.updated_at = now();
   return new;
 end;
-$$;
+$$$;
 
 drop trigger if exists set_media_collection_updated_at on public.media_collections;
 create trigger set_media_collection_updated_at
@@ -194,7 +194,7 @@ alter table public.media_collections
 -- Prevent a collection from selecting another collection's asset as its cover.
 create or replace function public.validate_media_collection_cover()
 returns trigger language plpgsql set search_path = ''
-as $
+as $$
 begin
   if new.cover_asset_id is not null and not exists (
     select 1
@@ -207,7 +207,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists validate_media_collection_cover on public.media_collections;
 create constraint trigger validate_media_collection_cover
