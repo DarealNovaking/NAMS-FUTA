@@ -66,6 +66,8 @@ revoke all on function public.current_active_role() from public;
 revoke all on function public.current_active_role() from anon;
 grant execute on function public.current_active_role() to anon, authenticated;
 
+-- Public/student reads inherit linked event and announcement visibility windows.
+-- Admins retain management visibility for draft parent records.
 drop policy if exists "read visible media collections" on public.media_collections;
 create policy "read visible media collections"
 on public.media_collections for select to public
