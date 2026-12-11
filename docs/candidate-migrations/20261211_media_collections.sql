@@ -151,12 +151,12 @@ for each row execute function public.prevent_hard_delete();
 
 create or replace function public.set_media_collection_updated_at()
 returns trigger language plpgsql set search_path = ''
-as $
+as $$
 begin
   new.updated_at = now();
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists set_media_collection_updated_at on public.media_collections;
 create trigger set_media_collection_updated_at
