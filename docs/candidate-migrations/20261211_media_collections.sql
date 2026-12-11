@@ -46,6 +46,26 @@ create table if not exists public.media_collection_items (
 alter table public.media_collections enable row level security;
 alter table public.media_collection_items enable row level security;
 
+-- Return only an active profile's role. Unlike current_role(), this does not
+-- default missing/inactive profiles to student. Used by collection RLS.
+create or replace function public.current_active_role()
+returns public.app_role
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select p.role
+  from public.profiles p
+  where p.id = (select auth.uid())
+    and p.is_active = true
+  limit 1;
+$;
+
+revoke all on function public.current_active_role() from public;
+revoke all on function public.current_active_role() from anon;
+grant execute on function public.current_active_role() to authenticated;
+
 -- Expose only a boolean for active student eligibility; do not grant
 -- student clients direct SELECT access to profiles.
 create or replace function public.is_active_student()
@@ -76,15 +96,10 @@ using (
     (published = true and visibility = 'public'::public.visibility_level)
     or (
       published = true and visibility = 'student'::public.visibility_level
-      and exists (
-        select 1 from public.profiles p
-        where p.id = (select auth.uid()) and p.is_active = true
-          and p.role = any (array['student'::public.app_role,'admin'::public.app_role,'super_admin'::public.app_role])
-      )
+      and (select public.current_active_role()) = any (array['student'::public.app_role,'admin'::public.app_role,'super_admin'::public.app_role])
     )
     or (
-      extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
-      and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+      (select public.current_active_role()) = any (array['admin'::public.app_role,'super_admin'::public.app_role])
     )
   )
 );
@@ -93,12 +108,10 @@ drop policy if exists "admins manage media collections" on public.media_collecti
 create policy "admins manage media collections"
 on public.media_collections for all to authenticated
 using (
-  extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
-  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+  (select public.current_active_role()) = any (array['admin'::public.app_role,'super_admin'::public.app_role])
 )
 with check (
-  extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
-  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+  (select public.current_active_role()) = any (array['admin'::public.app_role,'super_admin'::public.app_role])
 );
 
 drop policy if exists "read visible media collection items" on public.media_collection_items;
@@ -128,8 +141,7 @@ using (
       )
   )
   or (
-    extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
-    and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+    (select public.current_active_role()) = any (array['admin'::public.app_role,'super_admin'::public.app_role])
   )
 );
 
@@ -137,12 +149,10 @@ drop policy if exists "admins manage media collection items" on public.media_col
 create policy "admins manage media collection items"
 on public.media_collection_items for all to authenticated
 using (
-  extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
-  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+  (select public.current_active_role()) = any (array['admin'::public.app_role,'super_admin'::public.app_role])
 )
 with check (
-  extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
-  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+  (select public.current_active_role()) = any (array['admin'::public.app_role,'super_admin'::public.app_role])
 );
 
 create index if not exists media_collections_public_listing_idx
