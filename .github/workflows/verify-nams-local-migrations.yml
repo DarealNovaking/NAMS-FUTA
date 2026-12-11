@@ -54,6 +54,14 @@ jobs:
       - name: Verify baseline local migration ledger
         run: supabase migration list --local
 
+      - name: Confirm media collections SQL is isolated from production migrations
+        run: |
+          set -euo pipefail
+          test -f supabase/candidate-migrations/20261211100000_media_collections.sql
+          test ! -f supabase/migrations/20261211100000_media_collections.sql
+          grep -q "current_active_role" supabase/candidate-migrations/20261211100000_media_collections.sql
+          grep -q 'as $' supabase/candidate-migrations/20261211100000_media_collections.sql
+
       - name: Add candidate security migrations to isolated replay only
         run: |
           set -euo pipefail
