@@ -60,3 +60,14 @@ One stored asset per row, ordered within a collection. Stores bucket/path, origi
 - The deployed Edge Function is still version 6 with verify_jwt=false. This code has only been committed to GitHub; it has NOT been deployed to Supabase. No production behavior has changed.
 - Student-visible collection delivery is intentionally unsupported by this public endpoint. Do not treat the presence of an Authorization header as authentication: JWT verification is disabled and the function uses a service-role client.
 - Before deployment, run the signed-delivery negative/positive test matrix, review service-role authorization and confirm the candidate tables exist after separately approved migration.
+
+
+## Authenticated student-media delivery source candidate — 2026-12-11
+
+- Added `supabase/functions/get-member-media-url/index.ts` as a separate endpoint for student-visible collections.
+- The handler requires a bearer token, validates it with `admin.auth.getUser(token)`, then reads `profiles.role,is_active` from the database. The live profile schema was queried and confirms these exact columns.
+- Only active profiles with roles `student`, `admin` or `super_admin` pass the identity gate. Auth metadata alone is never trusted.
+- This endpoint only serves published, non-archived collections with `visibility = student`. Public collections remain on the public endpoint; admin-only collections are not served by either public/member endpoint.
+- It checks exact item/collection/path/bucket values, image/gallery and video/event-media pairing, and publication/archive/expiry state of linked events and announcements before signing.
+- Deployment MUST keep Supabase JWT verification enabled (`verify_jwt=true`). The handler performs a second token validation as defense in depth. Do not deploy using `--no-verify-jwt`.
+- Source committed; not deployed. The collection tables do not exist in production yet, so live invocation cannot succeed until the separately approved schema migration is applied.
