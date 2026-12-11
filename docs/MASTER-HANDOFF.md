@@ -2252,3 +2252,13 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - The isolated replay is not connected to production. No production schema, Edge Function, RLS, Storage policy, bucket, or object has been changed.
 
 - First isolated collection pgTAP attempt (run `48686764456`, commit `cdc08dbbde347b0f620efde960ed0a12848afbce`) correctly exposed a test orchestration gap: the workflow executed the collection test before copying the new candidate migration into the isolated replay. The baseline migrations and prior Phase 2 candidate tests passed; the collection test failed because its tables were not yet installed. Updated the workflow to assert the candidate stays outside production migrations, validate its helper/dollar delimiters, and copy it into the isolated `supabase/migrations` directory only inside the CI runner before the candidate reset. The corrected workflow is run `48686972410` on commit `6f3794f83aec5667667cd73488c141bdbe40d452`; awaiting completion.
+
+
+### Parent publication and final candidate hardening — 2026-12-11
+
+- Compared the live `events` and `announcements` RLS policies with signed URL logic. Event visibility is not limited to `status='published'`: the live public policy allows every status except `draft` and `unpublished`, provided the row is not archived. Updated both public and member signed URL functions to match this rule.
+- Tightened candidate collection RLS so public/student collections are hidden unless any linked event is publicly visible and any linked announcement is published, non-archived and inside its schedule/expiry window. Admin policy still permits draft management.
+- Added a pgTAP assertion checking parent visibility predicates in the collection SELECT policy; updated the signed-delivery test plan and schema review.
+- Candidate migration remains byte-identical between `docs/candidate-migrations` and `supabase/candidate-migrations`.
+- New source/test changes trigger another isolated migration replay and Deno check. The prior Deno check passed, but it predates this final event-status alignment; wait for the latest CI before recording final status.
+- No production changes. Do not deploy `get-member-media-url` or apply candidate schema without explicit approval.
