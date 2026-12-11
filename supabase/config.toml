@@ -1,0 +1,2 @@
+[functions.get-authenticated-media-url]
+verify_jwt = true
