@@ -85,8 +85,9 @@ Deno.serve(async (req: Request) => {
       collectionError || !collection ||
       collection.published !== true ||
       collection.archived_at ||
-      !["public", "student"].includes(collection.visibility) ||
-      (collection.visibility === "student" && !["student", "admin", "super_admin"].includes(profile.role))
+      !["public", "student", "admin"].includes(collection.visibility) ||
+      (collection.visibility === "student" && !["student", "admin", "super_admin"].includes(profile.role)) ||
+      (collection.visibility === "admin" && !["admin", "super_admin"].includes(profile.role))
     ) {
       return json({ error: "Collection asset is not available to this account" }, 403);
     }
