@@ -66,27 +66,6 @@ revoke all on function public.current_active_role() from public;
 revoke all on function public.current_active_role() from anon;
 grant execute on function public.current_active_role() to anon, authenticated;
 
--- Expose only a boolean for active student eligibility; do not grant
--- student clients direct SELECT access to profiles.
-create or replace function public.is_active_student()
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.profiles p
-    where p.id = (select auth.uid())
-      and p.is_active = true
-      and p.role = 'student'::public.app_role
-  );
-$$;
-
-revoke all on function public.is_active_student() from public;
-grant execute on function public.is_active_student() to authenticated;
-
 drop policy if exists "read visible media collections" on public.media_collections;
 create policy "read visible media collections"
 on public.media_collections for select to public
@@ -172,7 +151,7 @@ for each row execute function public.prevent_hard_delete();
 
 create or replace function public.set_media_collection_updated_at()
 returns trigger language plpgsql set search_path = ''
-as $$$
+as $
 begin
   new.updated_at = now();
   return new;
