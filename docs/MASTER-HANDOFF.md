@@ -2216,3 +2216,5 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Production deployment gate: keep Supabase JWT verification enabled (`verify_jwt=true)); never deploy this endpoint with `--no-verify-jwt`. Handler also calls `auth.getUser(token)` and checks `profiles.role,is_active`.
 - NOT deployed. No production database, RLS, Storage policy, bucket setting, existing record, or Edge Function was changed. Live invocation remains blocked until candidate tables are approved/applied.
 - Not yet verified: Deno type-check, deployed JWT setting, real student/admin JWT tests, signed URL generation against real objects, and browser playback.
+
+- Added `.github/workflows/edge-functions-check.yml` to run Deno type checks on the public and authenticated media URL Edge Function source whenever those files change (commit `0bbfd2df22f84876a99ade564987bb13b1599013`). The workflow result is pending; do not treat the functions as type-checked until Actions reports success.
