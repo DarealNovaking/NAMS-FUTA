@@ -49,6 +49,11 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const { record_id, collection_id, bucket, path, expires_in = 900 } = body ?? {};
     if (
+      record_type !== undefined && record_type !== "collection_item"
+    ) {
+      return json({ error: "Unsupported record type" }, 400);
+    }
+    if (
       typeof record_id !== "string" ||
       typeof collection_id !== "string" ||
       typeof bucket !== "string" ||
@@ -87,7 +92,8 @@ Deno.serve(async (req: Request) => {
       collectionError ||
       !collection ||
       collection.published !== true ||
-      collection.visibility !== "student" ||
+      !["student", "admin"].includes(collection.visibility) ||
+      (collection.visibility === "admin" && !["admin", "super_admin"].includes(profile.role)) ||
       collection.archived_at
     ) {
       return json({ error: "Student collection is not currently available" }, 403);
