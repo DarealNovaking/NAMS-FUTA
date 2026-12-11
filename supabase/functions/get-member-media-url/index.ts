@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json();
-    const { record_id, collection_id, bucket, path, expires_in = 900 } = body ?? {};
+    const { record_type, record_id, collection_id, bucket, path, expires_in = 900 } = body ?? {};
     if (
       record_type !== undefined && record_type !== "collection_item"
     ) {
