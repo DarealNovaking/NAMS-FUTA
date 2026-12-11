@@ -1,4 +1,10 @@
 project_id = "amswykapebeevhstmvii"
 
+[functions.get-public-file-url]
+verify_jwt = false
+
+[functions.get-public-media-url]
+verify_jwt = false
+
 [functions.get-member-media-url]
 verify_jwt = true
