@@ -2218,3 +2218,5 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Not yet verified: Deno type-check, deployed JWT setting, real student/admin JWT tests, signed URL generation against real objects, and browser playback.
 
 - Added `.github/workflows/edge-functions-check.yml` to run Deno type checks on the public and authenticated media URL Edge Function source whenever those files change (commit `0bbfd2df22f84876a99ade564987bb13b1599013`). The workflow result is pending; do not treat the functions as type-checked until Actions reports success.
+
+- CI first run `48686256037` failed before type-checking because Deno 2 required npm node_modules resolution for the existing `npm:@supabase/supabase-js@2` imports. This was a workflow/configuration issue, not yet evidence of a TypeScript defect. Added `nodeModulesDir: "auto"` to both function Deno configs (commits `8596306316829d459b22ca50b786d4f62dde9c16` and `c7b244e3e31d32770af1cd9fbc40f64d7e937977`). A fresh Deno check is queued as run `48686322608`; await its result before marking type-checking passed.
