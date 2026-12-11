@@ -111,3 +111,12 @@ The earlier note describing `public.is_active_student()` is superseded by the fi
 - Aligned both signed-URL functions with the actual event visibility policy. The earlier strict `status === 'published'` check would have denied valid upcoming/ongoing/completed events.
 - Tightened the candidate collection SELECT policy so public/student collections inherit the linked event and announcement publication/expiry rules. Admins can still inspect/manage drafts through the admin policy.
 - Added a pgTAP assertion for linked parent visibility. This is still awaiting the isolated migration replay result.
+
+
+## Isolated SQL validation result — 2026-12-11
+
+- The candidate migration was copied into the isolated local replay only and applied successfully after all baseline and Phase 2 candidate migrations.
+- GitHub Actions run `48686972410` passed: clean local database replay, candidate migration apply, pgTAP suites (**3 files / 49 assertions**, all passed), and local migration ledger verification.
+- This proves SQL syntax and the current structural/policy assertions in an isolated Supabase stack. It does not prove the real production function deployment, signed URL delivery, browser behavior, or full live actor-level RLS visibility.
+- Additional role-helper behavior tests (anonymous, active student, inactive student, admin, super_admin) have been added in `supabase/candidate-tests/media_collections_active_role.test.sql`; follow-up run `48687325651` is pending.
+- Production remains untouched. Do not move this candidate into `supabase/migrations` or apply it to the connected project without explicit approval.
