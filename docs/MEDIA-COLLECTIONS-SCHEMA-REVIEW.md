@@ -103,3 +103,11 @@ The earlier note describing `public.is_active_student()` is superseded by the fi
 - The redundant `is_active_student()` helper was removed from the final candidate SQL.
 - Fixed the dollar-quoted PL/pgSQL bodies for both updated_at and cover ownership trigger functions. The final candidate SQL now uses paired `$$` delimiters.
 - The exact SQL is mirrored to `supabase/candidate-migrations/20261211100000_media_collections.sql` for isolated local replay only. It remains outside `supabase/migrations` and is not applied to production.
+
+
+### Parent visibility consistency follow-up
+
+- Read the live RLS policies for `events` and `announcements`. Public events are visible when `status` is neither `draft` nor `unpublished` and `archived_at` is null; announcements must be published, non-archived and within their publish/expiry window.
+- Aligned both signed-URL functions with the actual event visibility policy. The earlier strict `status === 'published'` check would have denied valid upcoming/ongoing/completed events.
+- Tightened the candidate collection SELECT policy so public/student collections inherit the linked event and announcement publication/expiry rules. Admins can still inspect/manage drafts through the admin policy.
+- Added a pgTAP assertion for linked parent visibility. This is still awaiting the isolated migration replay result.
