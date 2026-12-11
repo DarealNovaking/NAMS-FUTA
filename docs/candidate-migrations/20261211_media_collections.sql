@@ -53,16 +53,32 @@ using (
   archived_at is null
   and (
     (published = true and visibility = 'public'::public.visibility_level)
-    or (published = true and visibility = 'student'::public.visibility_level and (select auth.uid()) is not null)
-    or extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
+    or (
+      published = true and visibility = 'student'::public.visibility_level
+      and exists (
+        select 1 from public.profiles p
+        where p.id = (select auth.uid()) and p.is_active = true
+          and p.role = any (array['student'::public.app_role,'admin'::public.app_role,'super_admin'::public.app_role])
+      )
+    )
+    or (
+      extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
+      and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+    )
   )
 );
 
 drop policy if exists "admins manage media collections" on public.media_collections;
 create policy "admins manage media collections"
 on public.media_collections for all to authenticated
-using (extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role]))
-with check (extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role]));
+using (
+  extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+)
+with check (
+  extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+);
 
 drop policy if exists "read visible media collection items" on public.media_collection_items;
 create policy "read visible media collection items"
@@ -75,7 +91,19 @@ using (
       and c.published = true
       and (
         c.visibility = 'public'::public.visibility_level
-        or (c.visibility = 'student'::public.visibility_level and (select auth.uid()) is not null)
+        or (
+          c.visibility = 'student'::public.visibility_level
+          and exists (
+            select 1 from public.profiles p
+            where p.id = (select auth.uid()) and p.is_active = true
+              and p.role = any (array['student'::public.app_role,'admin'::public.app_role,'super_admin'::public.app_role])
+          )
+        )
+        or (
+          c.visibility = 'admin'::public.visibility_level
+          and extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
+          and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+        )
       )
   )
   or extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
