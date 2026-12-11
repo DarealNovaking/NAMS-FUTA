@@ -80,3 +80,14 @@ One stored asset per row, ordered within a collection. Stores bucket/path, origi
 - Candidate SQL now defines `public.is_active_student()` as a boolean-only SECURITY DEFINER helper with an empty search_path, fully qualified table references, and execute permission granted only to `authenticated`. It checks for a matching active profile whose database role is exactly `student`.
 - Collection and item SELECT policies now use this helper. Admin/super_admin management remains covered by the separate existing role policy. The function does not expose profile data.
 - This is candidate SQL only; it has not been applied to production. Validate function owner, grants, RLS behavior and actor matrix in isolated local Supabase before any approval request.
+
+
+## Authenticated collection delivery — 2026-12-11
+
+- Reused the repository's existing `get-member-media-url` source rather than maintaining a duplicate authenticated endpoint.
+- The member endpoint validates the bearer token with Supabase Auth, requires an active `profiles` row and an allowed role, checks the exact item ID / collection ID / bucket / path tuple, and signs only the database-stored object path.
+- Extended its visibility rule: active students may access published, non-archived `student` collections; active admins and super-admins may access both `student` and `admin` collections. It continues to reject public/draft/archive bypasses and inherits linked event/announcement publication checks.
+- Added `[functions.get-member-media-url] verify_jwt = true` to `supabase/config.toml`. The public endpoint remains `verify_jwt=false` and only signs `public` collections.
+- Confirmed the production project currently has no deployed `get-member-media-url` function. This is source/config only; no deployment has occurred.
+- The collection RLS candidate now uses a narrowly scoped `public.current_active_role()` SECURITY DEFINER helper. It returns the caller's role only when an active profile exists, has an empty search_path, and is executable only by anon/authenticated (anonymous receives NULL because `auth.uid()` is NULL). This avoids direct student SELECT dependency on `profiles`, whose current live RLS policy does not permit student self-select.
+- Candidate SQL remains review-only. Validate the helper and RLS with anon, active student, inactive account, admin and super-admin actors before any migration approval.
