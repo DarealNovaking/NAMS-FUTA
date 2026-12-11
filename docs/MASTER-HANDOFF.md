@@ -2262,3 +2262,6 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - Candidate migration remains byte-identical between `docs/candidate-migrations` and `supabase/candidate-migrations`.
 - New source/test changes trigger another isolated migration replay and Deno check. The prior Deno check passed, but it predates this final event-status alignment; wait for the latest CI before recording final status.
 - No production changes. Do not deploy `get-member-media-url` or apply candidate schema without explicit approval.
+
+
+- Migration replay diagnostic: run `48686901346` successfully replayed the baseline migrations and passed baseline pgTAP tests, then stopped at the workflow's isolation assertion because it still expected the obsolete single-dollar SQL body delimiter (`as $`). The candidate functions correctly use PostgreSQL's required `as $$ ... $$;` delimiter. Updated the workflow assertion to look for `as $$`; a fresh isolated replay has been triggered. This was a stale workflow check, not a database migration failure.
