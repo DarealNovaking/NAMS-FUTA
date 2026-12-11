@@ -71,3 +71,12 @@ One stored asset per row, ordered within a collection. Stores bucket/path, origi
 - It checks exact item/collection/path/bucket values, image/gallery and video/event-media pairing, and publication/archive/expiry state of linked events and announcements before signing.
 - Deployment MUST keep Supabase JWT verification enabled (`verify_jwt=true`). The handler performs a second token validation as defense in depth. Do not deploy using `--no-verify-jwt`.
 - Source committed; not deployed. The collection tables do not exist in production yet, so live invocation cannot succeed until the separately approved schema migration is applied.
+
+
+## RLS refinement — active student eligibility
+
+- Live `profiles` RLS currently has only an admin-management policy; students cannot directly SELECT their own profile row.
+- The initial collection candidate used `auth.uid() IS NOT NULL` for student visibility, which would have admitted any authenticated Auth account and was too broad.
+- Candidate SQL now defines `public.is_active_student()` as a boolean-only SECURITY DEFINER helper with an empty search_path, fully qualified table references, and execute permission granted only to `authenticated`. It checks for a matching active profile whose database role is exactly `student`.
+- Collection and item SELECT policies now use this helper. Admin/super_admin management remains covered by the separate existing role policy. The function does not expose profile data.
+- This is candidate SQL only; it has not been applied to production. Validate function owner, grants, RLS behavior and actor matrix in isolated local Supabase before any approval request.
