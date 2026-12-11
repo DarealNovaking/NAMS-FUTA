@@ -1,4 +1,4 @@
 project_id = "amswykapebeevhstmvii"
 
-[functions.get-authenticated-media-url]
+[functions.get-member-media-url]
 verify_jwt = true
