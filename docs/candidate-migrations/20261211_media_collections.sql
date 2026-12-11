@@ -106,14 +106,23 @@ using (
         )
       )
   )
-  or extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
+  or (
+    extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
+    and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+  )
 );
 
 drop policy if exists "admins manage media collection items" on public.media_collection_items;
 create policy "admins manage media collection items"
 on public.media_collection_items for all to authenticated
-using (extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role]))
-with check (extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role]));
+using (
+  extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+)
+with check (
+  extensions."current_role"() = any (array['admin'::public.app_role,'super_admin'::public.app_role])
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+);
 
 create index if not exists media_collections_public_listing_idx
   on public.media_collections (published, visibility, year desc)
