@@ -72,9 +72,51 @@ on public.media_collections for select to public
 using (
   archived_at is null
   and (
-    (published = true and visibility = 'public'::public.visibility_level)
+    (published = true and visibility = 'public'::public.visibility_level
+      and (
+        media_collections.event_id is null
+        or exists (
+          select 1 from public.events e
+          where e.id = media_collections.event_id
+            and e.status is distinct from 'draft'::text
+            and e.status is distinct from 'unpublished'::text
+            and e.archived_at is null
+        )
+      )
+      and (
+        media_collections.announcement_id is null
+        or exists (
+          select 1 from public.announcements a
+          where a.id = media_collections.announcement_id
+            and a.published = true
+            and a.archived_at is null
+            and (a.publish_at is null or a.publish_at <= now())
+            and (a.expires_at is null or a.expires_at > now())
+        )
+      ))
     or (
       published = true and visibility = 'student'::public.visibility_level
+      and (
+        media_collections.event_id is null
+        or exists (
+          select 1 from public.events e
+          where e.id = media_collections.event_id
+            and e.status is distinct from 'draft'::text
+            and e.status is distinct from 'unpublished'::text
+            and e.archived_at is null
+        )
+      )
+      and (
+        media_collections.announcement_id is null
+        or exists (
+          select 1 from public.announcements a
+          where a.id = media_collections.announcement_id
+            and a.published = true
+            and a.archived_at is null
+            and (a.publish_at is null or a.publish_at <= now())
+            and (a.expires_at is null or a.expires_at > now())
+        )
+      )
       and (select public.current_active_role()) = any (array['student'::public.app_role,'admin'::public.app_role,'super_admin'::public.app_role])
     )
     or (
