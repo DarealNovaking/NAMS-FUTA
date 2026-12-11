@@ -2265,3 +2265,12 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 
 
 - Migration replay diagnostic: run `48686901346` successfully replayed the baseline migrations and passed baseline pgTAP tests, then stopped at the workflow's isolation assertion because it still expected the obsolete single-dollar SQL body delimiter (`as $`). The candidate functions correctly use PostgreSQL's required `as $$ ... $$;` delimiter. Updated the workflow assertion to look for `as $$`; a fresh isolated replay has been triggered. This was a stale workflow check, not a database migration failure.
+
+### Isolated media-collection migration verification — first full pass
+
+- Run `48686972410` completed SUCCESS on commit `6f3794f83aec5667667cd73488c141bdbe40d452`.
+- The clean local Supabase stack replayed all baseline migrations, then applied the two existing Phase 2 candidate migrations and `20261211100000_media_collections.sql` in the isolated runner only.
+- The media-collection candidate migration applied successfully. The pgTAP suite reported **3 files, 49 tests, Result: PASS**. This includes the 16 media-collection structural/security assertions and the existing Phase 2 suites.
+- Local migration ledger confirmed `20261211100000` was applied in the isolated database. The workflow then stopped the local Supabase stack successfully.
+- This is isolated local verification, not production application. Production database, RLS, Storage policies, buckets, objects and Edge Functions remain unchanged.
+- Added a separate 5-case role-helper test for anonymous, active student, inactive student, active admin and active super-admin profile resolution at `supabase/candidate-tests/media_collections_active_role.test.sql` (commit `3b51f4b851ff7f8bf2b03bf8e4662e5b48174348`). Its follow-up isolated run is pending; do not claim those five role cases passed until the new run completes.
