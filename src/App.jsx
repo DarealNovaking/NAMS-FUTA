@@ -52,6 +52,7 @@ function getRoute(pathname) {
   if (pathname === '/admin' || pathname === '/admin/login' || pathname.startsWith('/admin/')) return { title: 'Administration', section: 'admin' };
   if (pathname.startsWith('/academics/')) return { title: `${pathname.split('/').pop()} Level`, section: 'academics', level: pathname.split('/').pop() };
   if (pathname.startsWith('/past-questions/')) return { title: 'Course Past Questions', section: 'past-questions', course: decodeURIComponent(pathname.split('/').pop()) };
+  if (pathname.startsWith('/gallery/')) return { title: 'Gallery Collection', section: 'media', slug: decodeURIComponent(pathname.split('/').pop()) };
   if (pathname.startsWith('/projects/')) return { title: 'Project', section: 'projects', id: pathname.split('/').pop() };
   if (pathname.startsWith('/events/')) return { title: 'Event', section: 'events', id: pathname.split('/').pop() };
   if (pathname.startsWith('/meetings/')) return { title: 'Meeting', section: 'meetings', id: pathname.split('/').pop() };
