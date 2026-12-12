@@ -41,7 +41,6 @@ export default function AdminDashboard({ profile, onSignOut }) {
 
   async function logout() { await signOut(); onSignOut(); }
   const filteredGroups = groups.map((group) => ({ ...group, items: group.items.filter(([label, table]) => `${label} ${table} ${group.label}`.toLowerCase().includes(query.trim().toLowerCase())) })).filter((group) => group.items.length);
-  const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
 
   return <main className="admin-shell admin-home">
     <header className="admin-home-head">
