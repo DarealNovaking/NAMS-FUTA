@@ -1,6 +1,6 @@
 # Media Collections — Candidate Schema Review
 
-**Status:** Candidate only. Not applied to production.
+**Status:** Schema applied to production on 2026-12-12 as migration 20261212053312_media_collections. This document remains the design/review record; the canonical applied SQL is in supabase/migrations/20261212053312_media_collections.sql.
 **Purpose:** Add first-class multi-asset collections without changing the existing single-file `public.media` workflow.
 
 ## Existing production facts checked
