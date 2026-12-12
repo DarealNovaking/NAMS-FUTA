@@ -12,17 +12,22 @@ export default function MediaCollectionsGallery({ slug }) {
   useEffect(() => {
     if (!supabase) { setRoleReady(true); return undefined; }
     let active = true;
-    const resolveRole = async () => {
-      const { profile } = await getCurrentProfile();
-      if (active) {
-        setViewerRole(profile?.is_active && ['student', 'admin', 'super_admin'].includes(profile.role) ? profile.role : null);
-        setRoleReady(true);
-      }
+    const applyProfile = (profile) => {
+      if (!active) return;
+      setViewerRole(profile?.is_active && ['student', 'admin', 'super_admin'].includes(profile.role) ? profile.role : null);
+      setRoleReady(true);
     };
-    resolveRole();
-    const { data: listener } = supabase.auth.onAuthStateChange(() => {
+    getCurrentProfile().then(({ profile }) => applyProfile(profile));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setRoleReady(false);
-      resolveRole();
+      const userId = session?.user?.id;
+      if (!userId) { applyProfile(null); return; }
+      // Defer the profile query until the auth callback releases its internal lock.
+      setTimeout(async () => {
+        const { data, error } = await supabase.from('profiles')
+          .select('id, username, full_name, role, is_active').eq('id', userId).maybeSingle();
+        applyProfile(error ? null : data);
+      }, 0);
     });
     return () => { active = false; listener?.subscription?.unsubscribe(); };
   }, []);
