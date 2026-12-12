@@ -419,40 +419,39 @@ export default function AdminDocuments() {
               <button type="button" onClick={closeModal}><X /></button>
             </div>
 
-            <div className="admin-form-grid">
-              <label>Title<input name="title" value={form.title} onChange={setField} required /></label>
+            <div className="admin-form-grid admin-basic-fields">
+              <label className="admin-span-all">Document title<input name="title" value={form.title} onChange={setField} required autoFocus /></label>
               <label>Category
                 <select name="category_id" value={form.category_id} onChange={setField}>
-                  <option value="">Select category</option>
+                  <option value="">Choose a category</option>
                   {visibleCategories.filter((category) => !category.parent_id).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                   {childCategories.map((category) => <option key={category.id} value={category.id}>↳ {category.name}</option>)}
                 </select>
               </label>
-              <label>Level<select name="level_id" value={form.level_id} onChange={setField}><option value="">Any level</option>{levels.map((level) => <option key={level.id} value={level.id}>{level.name}</option>)}</select></label>
-              <label>Course code<select name="course_id" value={form.course_id} onChange={setField}><option value="">Any course</option>{filteredCourses.map((course) => <option key={course.id} value={course.id}>{course.code} — {course.title}</option>)}</select></label>
-              <label>Session<select name="session_id" value={form.session_id} onChange={setField}><option value="">Any session</option>{sessions.map((session) => <option key={session.id} value={session.id}>{session.name}</option>)}</select></label>
-              <label>Semester<select name="semester_id" value={form.semester_id} onChange={setField}><option value="">Any semester</option>{semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.name}</option>)}</select></label>
-              <label>Year<input name="year" type="number" min="2000" max="2100" value={form.year} onChange={setField} placeholder="e.g. 2026" /></label>
-              <label>License type<input name="license_type" value={form.license_type} onChange={setField} placeholder="NAMS-owned / Public domain / …" /></label>
-              <label>Visibility<select name="visibility" value={form.visibility} onChange={setField}><option value="public">Public</option><option value="student">Student</option><option value="admin">Admin</option></select></label>
-              <label>Status<select name="status" value={form.status} onChange={setField}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
-              <label className="full">Tags<input name="tags" value={form.tags} onChange={setField} placeholder="constitution, policy, 2026" /></label>
-              <label className="full">Description<textarea name="description" rows="4" value={form.description} onChange={setField} /></label>
-              <label className="full">Rights note<textarea name="rights_note" rows="3" value={form.rights_note} onChange={setField} placeholder="Copyright/licensing notes or permitted-use conditions" /></label>
-              <label className="full file-input">
-                <Upload size={16} />
-                <span>{file ? `${file.name} · ${formatBytes(file.size)}` : (editing?.file_name ? `Replace: ${editing.file_name}` : 'Attach PDF, Word, PowerPoint, Excel or text file')}</span>
+              <label className="full file-input admin-main-file-input">
+                <Upload size={18} />
+                <span>{file ? `${file.name} · ${formatBytes(file.size)}` : (editing?.file_name ? `Current file: ${editing.file_name} — choose a replacement if needed` : 'Choose the document to upload')}</span>
                 <input type="file" accept={Object.values(ALLOWED_TYPES).join(',')} onChange={handleFile} />
-                <small>Files above 6 MB use resumable uploads with automatic retry. Maximum 50 MB.</small>
+                <small>PDF, Word, PowerPoint, Excel or TXT · Maximum 50 MB</small>
               </label>
-              {saving && file && (
-                <div className="full admin-upload-progress" role="status" aria-live="polite">
-                  <div><span>{file.size > RESUMABLE_THRESHOLD ? 'Resumable upload' : 'Uploading file'} · {uploadProgress}%</span><span>{formatBytes(file.size)}</span></div>
-                  <progress max="100" value={uploadProgress} aria-label="File upload progress" />
-                  <small>Keep this window open until the document is saved.</small>
-                </div>
-              )}
+              {saving && file && <div className="full admin-upload-progress" role="status" aria-live="polite"><div><span>{file.size > RESUMABLE_THRESHOLD ? 'Resumable upload' : 'Uploading'} · {uploadProgress}%</span><span>{formatBytes(file.size)}</span></div><progress max="100" value={uploadProgress} aria-label="File upload progress" /><small>Keep this page open until the upload finishes.</small></div>}
             </div>
+            <details className="admin-advanced-details">
+              <summary>More details (optional) <span>Academic classification, access and publishing</span></summary>
+              <div className="admin-form-grid">
+                <label>Level<select name="level_id" value={form.level_id} onChange={setField}><option value="">Any level</option>{levels.map((level) => <option key={level.id} value={level.id}>{level.name}</option>)}</select></label>
+                <label>Course<select name="course_id" value={form.course_id} onChange={setField}><option value="">Any course</option>{filteredCourses.map((course) => <option key={course.id} value={course.id}>{course.code} — {course.title}</option>)}</select></label>
+                <label>Session<select name="session_id" value={form.session_id} onChange={setField}><option value="">Any session</option>{sessions.map((session) => <option key={session.id} value={session.id}>{session.name}</option>)}</select></label>
+                <label>Semester<select name="semester_id" value={form.semester_id} onChange={setField}><option value="">Any semester</option>{semesters.map((semester) => <option key={semester.id} value={session.id}>{semester.name}</option>)}</select></label>
+                <label>Year<input name="year" type="number" min="2000" max="2100" value={form.year} onChange={setField} placeholder="e.g. 2026" /></label>
+                <label>Who can view it?<select name="visibility" value={form.visibility} onChange={setField}><option value="public">Everyone</option><option value="student">Signed-in students</option><option value="admin">Administrators only</option></select></label>
+                <label>Publication status<select name="status" value={form.status} onChange={setField}><option value="draft">Keep as draft</option><option value="published">Publish now</option><option value="archived">Archived</option></select></label>
+                <label>License type<input name="license_type" value={form.license_type} onChange={setField} placeholder="e.g. NAMS-owned / Public domain" /></label>
+                <label className="full">Description<textarea name="description" rows="3" value={form.description} onChange={setField} placeholder="A short explanation of this document (optional)"/></label>
+                <label className="full">Tags<input name="tags" value={form.tags} onChange={setField} placeholder="Separate tags with commas" /></label>
+                <label className="full">Rights note<textarea name="rights_note" rows="2" value={form.rights_note} onChange={setField} placeholder="Copyright or permitted-use notes (optional)" /></label>
+              </div>
+            </details>
 
             <div className="admin-modal-actions">
               <button type="button" className="admin-secondary" onClick={closeModal}>Cancel</button>
