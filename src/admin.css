@@ -283,3 +283,15 @@
 @media(max-width:760px){.admin-home-head{align-items:flex-start;flex-direction:column;padding:21px}.admin-home-account{width:100%;justify-content:space-between}.admin-simple-task-grid{grid-template-columns:1fr}.admin-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-workspace-nav{width:calc(100% - 28px)}}
 @media(max-width:480px){.admin-shell.admin-home{width:calc(100% - 28px);padding-top:15px}.admin-home-head h1{font-size:2rem}.admin-tools-grid{grid-template-columns:1fr}.admin-simple-task{padding:13px}.admin-advanced-details>summary{align-items:flex-start;flex-direction:column}.admin-advanced-details>summary span{margin-left:0;text-align:left}.admin-workspace-user{display:none}}
 @media(prefers-reduced-motion:reduce){.admin-simple-task,.admin-tools-details summary>svg,.admin-recent-details summary>svg{transition:none}}
+
+.settings-collapsible{padding:0;overflow:hidden}
+.settings-collapsible>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px;cursor:pointer;list-style:none}
+.settings-collapsible>summary::-webkit-details-marker{display:none}
+.settings-collapsible>summary h3{margin:0}
+.settings-collapsible>summary span{color:#718078;font-size:.74rem;font-weight:700}
+.settings-collapsible[open]>summary{border-bottom:1px solid var(--admin-line);background:#f8faf5}
+.settings-collapsible>div{padding:5px 20px 18px}
+.admin-form-hint{margin:4px 0 0;color:#718078;font-size:.76rem;line-height:1.5}
+.admin-basic-fields{grid-template-columns:1fr 1fr}
+.admin-basic-fields .admin-main-file-input{min-height:118px}
+@media(max-width:600px){.admin-basic-fields{grid-template-columns:1fr}.settings-collapsible>summary{padding:15px}.settings-collapsible>div{padding:4px 15px 15px}}
