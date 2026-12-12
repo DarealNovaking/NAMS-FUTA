@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Bell, BookOpen, CalendarDays, ClipboardList, FileText, FolderOpen, LogOut, Search, ShieldCheck, Users, UserCog, Settings, PenLine, ImagePlus, UploadCloud, ChevronDown, Plus } from 'lucide-react';
+import { Activity, Bell, BookOpen, CalendarDays, ClipboardList, FileText, FolderOpen, LogOut, Search, ShieldCheck, Users, UserCog, Settings, PenLine, ImagePlus, ChevronDown } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { signOut } from '../../lib/auth';
 import { siteHref } from '../../lib/paths';
@@ -30,7 +30,7 @@ export default function AdminDashboard({ profile, onSignOut }) {
     let active = true;
     (async () => {
       if (!supabase) { if (active) setLoading(false); return; }
-      const tables = modules.map(({ table }) => ({ key: table, source: table === 'members' ? 'membership_records' : table })).filter(({ key }) => !['handover', 'settings', 'admins', 'activity'].includes(key));
+      const sourceNames = { members: 'membership_records', 'archive-categories': 'archive_categories', 'event-documents': 'event_documents', 'meeting-documents': 'meeting_documents', 'media-collections': 'media_collections', 'website-files': 'website_files' };\n      const tables = modules.map(({ table }) => ({ key: table, source: sourceNames[table] || table })).filter(({ key }) => !['handover', 'settings', 'admins', 'activity'].includes(key));
       const results = await Promise.all(tables.map(async ({ key, source }) => [key, await supabase.from(source).select('id', { count: 'exact', head: true })]));
       const next = Object.fromEntries(results.map(([key, result]) => [key, result.count ?? 0]));
       const logs = await supabase.from('activity_logs').select('id,action,resource_type,resource_id,metadata,created_at').order('created_at', { ascending: false }).limit(5);
@@ -54,7 +54,7 @@ export default function AdminDashboard({ profile, onSignOut }) {
     </section>
 
     <section className="admin-manage-section">
-      <div className="admin-simple-section-head"><div><p className="eyebrow">MANAGE EXISTING CONTENT</p><h2>Open a section</h2></div><span>{loading ? 'Loading counts…' : `${total.toLocaleString()} records across the archive`}</span></div>
+      <div className="admin-simple-section-head"><div><p className="eyebrow">MANAGE EXISTING CONTENT</p><h2>Open a section</h2></div><span>{loading ? 'Loading counts…' : 'Counts shown where available'}</span></div>
       <div className="admin-manage-grid">
         <a href={siteHref('/admin/documents')}><FileText size={18}/><span><strong>Documents</strong><small>{counts.documents ?? '—'} records</small></span></a>
         <a href={siteHref('/admin/announcements')}><PenLine size={18}/><span><strong>Write-ups</strong><small>{counts.announcements ?? '—'} records</small></span></a>
