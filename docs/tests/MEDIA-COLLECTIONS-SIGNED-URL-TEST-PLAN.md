@@ -1,6 +1,6 @@
 # Media Collections — Signed URL Authorization Test Plan
 
-**Status:** Required before deploying the collection-item Edge Function branch.
+**Status:** Both production delivery functions are deployed; end-to-end asset authorization tests remain pending because no collection Storage objects or test-account sessions are available.
 **Environment:** Supabase staging/test project preferred. Do not create test rows or Storage objects in production without explicit approval.
 
 ## Positive cases
@@ -123,3 +123,15 @@ The candidate SQL is not yet applied, so this matrix is a required test specific
 - `get-member-media-url` deployed to production as version 1 (`verify_jwt=true`). It verifies the user's JWT and active profile before signing student/admin collection assets.
 - Production inventory rechecked after deployment: both functions ACTIVE with expected JWT settings.
 - Real asset signing tests remain pending until at least one collection object exists in Storage. Student/admin-only collections are not yet exposed in the public gallery UI; endpoint deployment alone does not make them browsable.
+
+
+## Role-aware gallery integration — 2026-12-12
+
+- Gallery now resolves the current active profile role before listing collections.
+- Anonymous/no-profile: public only.
+- Active student: public + student-visible collections.
+- Active admin/super-admin: public + student + admin collections.
+- Public assets use `get-public-media-url`; non-public assets use `get-member-media-url` (JWT verification enabled).
+- Role changes refresh the collection list and detail access scope.
+- Build/deploy verification for the UI update is pending the latest GitHub Actions run.
+- Browser/device acceptance and actual signed URL delivery remain untested. Do not interpret successful compilation as proof of authorization behavior.
