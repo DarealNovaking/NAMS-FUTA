@@ -2365,3 +2365,22 @@ User requested the entire admin area be made as simple as possible before upload
 - Before real uploads, manually review the mobile admin flow, especially the first-time document and media collection forms.
 
 - Final deployment verification: workflow run **48941074809** completed SUCCESS. The Vite build, Pages artifact upload and GitHub Pages deployment all passed for the simplification changes. This verifies compilation and deployment, not hands-on usability on a phone.
+
+
+## Document upload confirmation fix — 2026-12-12
+
+User reported uploading a PDF but receiving no clear confirmation. Investigated the production database and private Storage bucket using read-only queries:
+- No new `public.documents` rows were found in the preceding 24 hours.
+- No new `storage.objects` entries in `archive-documents` were found in the preceding 24 hours.
+- Therefore this particular upload could not be verified as completed; the absence of both a record and object suggests it did not finish successfully. Do not ask the user to re-upload until they check for an existing record by title.
+
+Root cause found in the UI: successful save closed the modal and refreshed the list, but never set a success notice for a normal new document. Users were left without confirmation.
+
+Fix committed:
+- On successful create, display a persistent, accessible success notice naming the document and explicitly saying whether it was saved as a draft or published.
+- On successful edit, display a named save confirmation.
+- Success message is shown above the document list after modal closes.
+- If the database save fails after Storage upload and cleanup also fails, the error now explicitly warns that an object may remain in Storage and tells the user not to retry blindly.
+- Added clear styling for the success message.
+- No production data, DB schema, RLS, Storage policies or existing files were changed.
+- GitHub Actions build/deploy run 48943526999 was triggered by the UI commit; final result must be checked before calling this fix deployed.
