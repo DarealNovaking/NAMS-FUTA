@@ -29,6 +29,7 @@ export default function AdminMediaCollections() {
   const [form, setForm] = useState(EMPTY);
   const [files, setFiles] = useState([]);
   const [progress, setProgress] = useState({});
+  const [itemEdits, setItemEdits] = useState({});
   const [events, setEvents] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
 
@@ -63,13 +64,13 @@ export default function AdminMediaCollections() {
   }, [collections, query]);
 
   function openCreate() {
-    setEditing(null); setForm(EMPTY); setFiles([]); setProgress({}); setError(''); setNotice(''); setShow(true);
+    setEditing(null); setForm(EMPTY); setFiles([]); setProgress({}); setItemEdits({}); setError(''); setNotice(''); setShow(true);
   }
 
   function openEdit(row) {
     setEditing(row);
     setForm({ title: row.title || '', slug: row.slug || '', description: row.description || '', category: row.category || '', year: row.year ?? '', visibility: row.visibility || 'public', published: Boolean(row.published), event_id: row.event_id || '', announcement_id: row.announcement_id || '', cover_asset_id: row.cover_asset_id || '' });
-    setFiles([]); setProgress({}); setError(''); setNotice(''); setShow(true);
+    setFiles([]); setProgress({}); setItemEdits(Object.fromEntries(items.filter((item) => item.collection_id === row.id).map((item) => [item.id, { caption: item.caption || '', alt_text: item.alt_text || '', creator_credit: item.creator_credit || '', rights_note: item.rights_note || '' }]))); setError(''); setNotice(''); setShow(true);
   }
 
   function chooseFiles(event) {
@@ -148,6 +149,14 @@ export default function AdminMediaCollections() {
       else saved = await supabase.from('media_collections').insert({ ...payload, created_by: profile?.id || null }).select().single();
       if (saved.error) throw saved.error;
       collectionId = saved.data.id;
+      if (editing) {
+        for (const item of items.filter((asset) => asset.collection_id === collectionId)) {
+          const metadata = itemEdits[item.id];
+          if (!metadata) continue;
+          const updated = await supabase.from('media_collection_items').update({ caption: metadata.caption || null, alt_text: metadata.alt_text || null, creator_credit: metadata.creator_credit || null, rights_note: metadata.rights_note || null }).eq('id', item.id);
+          if (updated.error) throw updated.error;
+        }
+      }
 
       const existing = items.filter((item) => item.collection_id === collectionId);
       let order = existing.reduce((max, item) => Math.max(max, Number(item.display_order) || 0), -1) + 1;
@@ -231,6 +240,7 @@ export default function AdminMediaCollections() {
             <label className="admin-span-all">Add photos, flyers or videos<input type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={chooseFiles}/><small>Images: JPG, PNG or WebP up to 10 MB each. Videos: MP4 or WebM up to 100 MB each. Large files upload resumably.</small></label>
           </div>
           {files.length > 0 && <div className="collection-upload-queue"><strong>{files.length} file(s) queued</strong>{files.map((file, index) => <div key={`${file.name}-${file.lastModified}-${index}`}><span>{VIDEO_TYPES.includes(file.type) ? <Video size={15}/> : <ImagePlus size={15}/>} {file.name} · {bytes(file.size)}</span><small>{progress[file.name] ?? 0}%</small><button type="button" onClick={() => removeQueuedFile(index)} disabled={saving} aria-label={`Remove ${file.name}`}><X size={14}/></button></div>)}</div>}
+          {editing && items.filter((item) => item.collection_id === editing.id).length > 0 && <section className="collection-existing-assets"><strong>Existing assets · captions and rights</strong>{items.filter((item) => item.collection_id === editing.id).map((item) => <div className="collection-item-edit" key={item.id}><div className="collection-item-edit-head"><span>{item.original_file_name || item.file_path} · {item.media_type} · {bytes(item.file_size)}</span><button type="button" className="admin-secondary" onClick={() => openAsset(item)}>Preview</button></div><div className="admin-form-grid"><label>Caption<input value={itemEdits[item.id]?.caption ?? ''} onChange={(event) => setItemEdits((current) => ({ ...current, [item.id]: { ...current[item.id], caption: event.target.value } }))}/></label><label>Alt text<input value={itemEdits[item.id]?.alt_text ?? ''} onChange={(event) => setItemEdits((current) => ({ ...current, [item.id]: { ...current[item.id], alt_text: event.target.value } }))}/></label><label>Creator credit<input value={itemEdits[item.id]?.creator_credit ?? ''} onChange={(event) => setItemEdits((current) => ({ ...current, [item.id]: { ...current[item.id], creator_credit: event.target.value } }))}/></label><label>Rights note<input value={itemEdits[item.id]?.rights_note ?? ''} onChange={(event) => setItemEdits((current) => ({ ...current, [item.id]: { ...current[item.id], rights_note: event.target.value } }))}/></label></div></div>)}</section>}
           {editing && items.filter((item) => item.collection_id === editing.id).length > 0 && <label className="admin-field-block">Cover asset<select value={form.cover_asset_id} onChange={(event) => setForm((v) => ({ ...v, cover_asset_id: event.target.value }))}><option value="">Use first asset automatically</option>{items.filter((item) => item.collection_id === editing.id).map((item) => <option key={item.id} value={item.id}>{item.original_file_name || item.file_path}</option>)}</select></label>}
           <label className="admin-publish-toggle"><input type="checkbox" checked={Boolean(form.published)} onChange={(event) => setForm((v) => ({ ...v, published: event.target.checked }))}/> Publish collection after all queued uploads finish</label>
           <div className="admin-modal-actions"><button type="button" className="admin-secondary" onClick={close} disabled={saving}>Cancel</button><button className="admin-primary" disabled={saving}>{saving ? <><Loader2 size={16} className="spin"/> Saving…</> : <><Upload size={16}/> Save collection</>}</button></div>
