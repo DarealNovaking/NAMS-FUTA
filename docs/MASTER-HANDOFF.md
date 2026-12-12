@@ -2340,3 +2340,26 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 
 
 - Follow-up verification: GitHub Actions run 48938943725 completed SUCCESS after the role-aware gallery change. Vite build, Pages artifact upload and GitHub Pages deployment all passed. This confirms build/deployment only; it does not replace live browser/device or media authorization testing.
+
+
+## Admin usability simplification — 2026-12-12
+
+User requested the entire admin area be made as simple as possible before uploading any archive files. Implemented a task-first usability pass while preserving data models, permissions, module coverage, archive identity and existing operations.
+
+### Changes
+- Replaced the dashboard's large always-visible module directory and statistics hero with four clear common tasks: upload a document, publish a write-up, add photos/videos as a collection, and create an event.
+- Moved the full module directory into a collapsed **All admin tools** section, grouped by archive setup, archive records, people/updates and administration.
+- Added a single plain-language search that filters common tasks and the full module directory. Removed the decorative keyboard shortcut hint because no shortcut handler existed.
+- Recent admin activity is now collapsed by default and remains accessible.
+- Added a consistent **Admin home** and **Sign out** navigation bar to every module page.
+- Document upload now starts with only title, category and file. Academic classification, visibility, publication status, description, tags, licence and rights note are under **More details (optional)**. Added an explicit note that new documents remain drafts unless publication status is changed.
+- Media collection creation now starts with title, visibility and multi-file selection. Slug, category, year, description and linked records are under optional details. Existing asset captions/credits/rights and cover selection are collapsed under a separate advanced section.
+- Generic admin record forms now show required fields (plus the first identifying field) first and place optional fields in a collapsed **More details** section. Empty advanced sections are not shown.
+- Site settings categories are collapsed until opened; permanent site identity remains protected.
+
+### Scope and safeguards
+- No production database schema, rows, RLS, Storage policies, buckets, Edge Functions, auth rules or content were changed.
+- Existing admin modules, data fields, upload limits, publication controls and role permissions remain in place.
+- This is a code/build change. No live browser or phone usability test has been performed; do not claim visual acceptance until tested.
+- Latest GitHub Pages workflow at time of writing: 48941028464, queued/in progress; final result must be recorded after checking.
+- Before real uploads, manually review the mobile admin flow, especially the first-time document and media collection forms.
