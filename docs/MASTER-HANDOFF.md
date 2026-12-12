@@ -2384,3 +2384,17 @@ Fix committed:
 - Added clear styling for the success message.
 - No production data, DB schema, RLS, Storage policies or existing files were changed.
 - GitHub Actions build/deploy run 48943526999 was triggered by the UI commit; final result must be checked before calling this fix deployed.
+
+
+## Production Storage role-policy repair — 2026-12-12
+
+User explicitly approved updating the affected production Storage policies after the PDF upload error showed `permission denied for function current_role`.
+
+- Root cause confirmed from PostgreSQL policy dependencies: the five archive Storage policies referenced `public.current_role()`, whose EXECUTE ACL allows only postgres and service_role. Authenticated administrators therefore could not evaluate the Storage policies.
+- The safer `public.current_active_role()` helper already exists. It uses `auth.uid()`, checks the matching profile is active, and returns only that caller's role (or NULL); it does not accept a caller-supplied user ID.
+- Applied production migration `repair_archive_storage_role_policies` using Supabase's migration mechanism. Recreated the five existing Storage policies (read, upload, update, delete, and combined manage) to use the schema-qualified `public.current_active_role()`, while preserving the authenticated-only target and the same seven archive buckets and admin/super_admin role requirement. No bucket configuration or file objects were changed.
+- Post-change catalog verification confirms all five Storage policies now depend on `public.current_active_role()`; none of them depend on the old `public.current_role()`. Anonymous execution test of the helper returned NULL as expected.
+- Security advisor still reports the existing exposed SECURITY DEFINER helper `public.current_active_role()` as callable by anon/authenticated, plus the pre-existing leaked-password-protection warning. This was not silently changed as part of the Storage policy repair; separately review moving the helper to a non-exposed schema and updating dependent policies.
+- The original PDF still has no row in `public.documents`, and there are currently zero objects in `storage.objects`; it did not arrive in the archive. Do not tell the user the upload succeeded.
+- Important: the screenshot's document-list error needs a final live UI retest. The document table's RLS policies resolve `extensions.current_role()` (a SECURITY DEFINER wrapper), whereas the specific ACL failure identified in this repair was the direct `public.current_role()` dependency in Storage policies. The policy repair addresses Storage authorization; it does not yet prove that the document list query's displayed error is gone.
+- Next: check the document list again while signed in; if it still reports `permission denied for function current_role`, inspect the exact failing request and its function dependency before changing the documents RLS policies. Then perform a small controlled PDF upload and verify both the Storage object and matching document row before asking the user to upload archive materials.
