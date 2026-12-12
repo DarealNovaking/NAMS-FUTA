@@ -5,7 +5,7 @@ import { signOut } from '../../lib/auth';
 
 const groups = [
   { label: 'Archive structure', items: [['Categories', 'archive-categories', FolderOpen], ['Academic levels', 'levels', BookOpen], ['Courses', 'courses', BookOpen], ['Academic sessions', 'sessions', CalendarDays], ['Semesters', 'semesters', CalendarDays], ['Website files', 'website-files', FileText]] },
-  { label: 'Archive', items: [['Documents', 'documents', FileText], ['Projects', 'projects', FolderOpen], ['Events', 'events', CalendarDays], ['Event documents', 'event-documents', FileText], ['Media', 'media', Activity], ['Meetings', 'meetings', CalendarDays], ['Meeting documents', 'meeting-documents', FileText]] },
+  { label: 'Archive', items: [['Documents', 'documents', FileText], ['Projects', 'projects', FolderOpen], ['Events', 'events', CalendarDays], ['Event documents', 'event-documents', FileText], ['Media', 'media', Activity], ['Media Collections', 'media-collections', ImagePlus], ['Meetings', 'meetings', CalendarDays], ['Meeting documents', 'meeting-documents', FileText]] },
   { label: 'Institution', items: [['Administrations', 'administrations', Users], ['Executives', 'executives', Users], ['Members', 'members', Users], ['Alumni', 'alumni', Users], ['Announcements', 'announcements', Bell]] },
   { label: 'Continuity & security', items: [['Handover', 'handover', ClipboardList], ['Activity', 'activity', Activity], ['Admins', 'admins', UserCog], ['Site settings', 'settings', Settings]] }
 ];
@@ -46,7 +46,8 @@ export default function AdminDashboard({ profile, onSignOut }) {
         <div className="admin-task-grid">
           <a href="/admin/announcements" className="admin-task-card"><span><PenLine size={19} /></span><div><strong>Publish a write-up</strong><small>News, articles, reports, notices and features</small></div><b>→</b></a>
           <a href="/admin/documents" className="admin-task-card"><span><FileText size={19} /></span><div><strong>Upload a document</strong><small>Academic resources, policies and institutional files</small></div><b>→</b></a>
-          <a href="/admin/media" className="admin-task-card"><span><ImagePlus size={19} /></span><div><strong>Add media</strong><small>Photos, flyers and videos</small></div><b>→</b></a>
+          <a href="/admin/media" className="admin-task-card"><span><ImagePlus size={19} /></span><div><strong>Add media</strong><small>Single media records</small></div><b>→</b></a>
+          <a href="/admin/media-collections" className="admin-task-card"><span><ImagePlus size={19} /></span><div><strong>Create a collection</strong><small>Multi-photo albums and video galleries</small></div><b>→</b></a>
           <a href="/admin/events" className="admin-task-card"><span><CalendarDays size={19} /></span><div><strong>Create an event</strong><small>Event details, dates and cover images</small></div><b>→</b></a>
         </div>
       </section>
