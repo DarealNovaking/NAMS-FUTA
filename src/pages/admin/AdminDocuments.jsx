@@ -322,13 +322,22 @@ export default function AdminDocuments() {
         file_path: payload.file_path || editing?.file_path || null,
       });
 
+      const savedTitle = result.data.title || payload.title;
+      const savedStatus = result.data.status || payload.status;
+      setNotice(editing
+        ? `Saved successfully: “${savedTitle}”.`
+        : `Upload successful! “${savedTitle}” is now saved in the archive as a ${savedStatus === 'published' ? 'published document' : 'draft'}. You can find it in the document list below.`);
       setShow(false);
       setFile(null);
       setUploadProgress(0);
       await load();
     } catch (err) {
-      if (uploadedPath) await removeStorageFile(uploadedPath);
-      setError(err?.message || 'Could not save document.');
+      let cleanupMessage = '';
+      if (uploadedPath) {
+        const cleanupError = await removeStorageFile(uploadedPath);
+        if (cleanupError) cleanupMessage = ' The file reached Storage but could not be cleaned up after the save failed; contact an administrator before retrying.';
+      }
+      setError(`${err?.message || 'Could not save document.'}${cleanupMessage}`);
       setUploadProgress(0);
     } finally {
       setSaving(false);
@@ -375,7 +384,7 @@ export default function AdminDocuments() {
       </div>
 
       {error && <div className="form-error admin-error">{error}</div>}
-      {notice && <div className="admin-notice">{notice}</div>}
+      {notice && <div className="admin-notice" role="status" aria-live="polite"><Check size={17} /><span>{notice}</span></div>}
 
       {loading ? (
         <div className="admin-empty"><Loader2 size={18} className="spin" /> Loading documents…</div>
