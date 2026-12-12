@@ -2337,3 +2337,6 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 - No browser/phone acceptance has been performed. No real Storage object exists yet, so signed URL generation, media playback, member login flow, and denied-access behavior remain unverified end-to-end.
 - Current Supabase security advisor reports the intentional `public.current_active_role()` SECURITY DEFINER function as callable by anon/authenticated, plus the pre-existing leaked-password-protection warning. The helper accepts no user ID, uses `auth.uid()`, returns only the caller's active role (or NULL), and has an empty search_path. This is still an exposed RPC surface; review whether to move it to a non-exposed schema in a separately reviewed migration rather than silently ignoring the advisor.
 - Next: verify the Pages workflow, run an access matrix against live test accounts when available, and test public/student/admin signed URL delivery with actual media files. Do not mark end-to-end media publishing production-verified until these checks pass.
+
+
+- Follow-up verification: GitHub Actions run 48938943725 completed SUCCESS after the role-aware gallery change. Vite build, Pages artifact upload and GitHub Pages deployment all passed. This confirms build/deployment only; it does not replace live browser/device or media authorization testing.
