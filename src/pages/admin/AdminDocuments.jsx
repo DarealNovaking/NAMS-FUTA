@@ -453,6 +453,7 @@ export default function AdminDocuments() {
               </div>
             </details>
 
+            <p className="admin-form-hint">New documents are kept as drafts unless you change the publication status under “More details”. You can publish them later from the document list.</p>
             <div className="admin-modal-actions">
               <button type="button" className="admin-secondary" onClick={closeModal}>Cancel</button>
               <button className="admin-primary" disabled={saving}>{saving ? <><Loader2 size={16} className="spin" /> Saving…</> : <><Upload size={16} /> {editing ? 'Update document' : 'Save document'}</>}</button>
