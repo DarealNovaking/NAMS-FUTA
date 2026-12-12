@@ -159,9 +159,9 @@ export default function AdminMediaCollections() {
             const cover = await supabase.from('media_collections').update({ cover_asset_id: inserted.id }).eq('id', collectionId);
             if (cover.error) throw cover.error;
           }
-          setFiles((current) => current.filter((file) => file !== files[index]));
+          setFiles(files.slice(index + 1));
         } catch (uploadError) {
-          setFiles((current) => current.slice(index));
+          setFiles(files.slice(index));
           throw new Error(`Collection saved; ${added} file(s) uploaded. Remaining upload stopped at ${files[index].name}: ${uploadError.message}`);
         }
       }
