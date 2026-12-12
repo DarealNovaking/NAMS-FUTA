@@ -157,7 +157,7 @@ export default function AdminMediaCollections() {
           added += 1;
           if (!payload.cover_asset_id && !existing.length && added === 1) {
             const cover = await supabase.from('media_collections').update({ cover_asset_id: inserted.id }).eq('id', collectionId);
-            if (cover.error) throw cover.error;
+            if (cover.error) setNotice(`Asset uploaded, but the cover image could not be set: ${cover.error.message}`);
           }
           setFiles(files.slice(index + 1));
         } catch (uploadError) {
