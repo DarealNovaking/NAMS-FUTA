@@ -2279,3 +2279,13 @@ This confirms the public frontend remains healthy after the Phase 2 changes. It 
 
 - Latest Edge Function CI after the JWT config change passed: run `48687403359`, commit `065d2547cf27083dd10111a7be8e15734e8493c7`. Both public and member function sources type-check with the final config.
 - Follow-up local replay runs `48687325651` (new active-role tests) and `48687403116` (same tests plus final JWT config) were still running at last inspection. The earlier full migration run `48686972410` already passed 49 pgTAP assertions including the collection schema. Await the newer run before marking active student/admin role helper behavior tests passed.
+
+
+### Parent-visibility regression found and candidate corrected — 2026-12-12
+
+- User approved proceeding with the previously requested media-collections schema step. Before any production write, rechecked the live migration ledger: it still contains only the 16 expected production migrations; the media-collections migration is not applied.
+- Inspected the two follow-up isolated replay runs (48687325651 and 48687403116). Both completed with failure at the collection parent-visibility assertion (test 9 of 16). The separate 5-case current_active_role() suite passed; baseline/Phase 2 suites also passed. Failure was not a production issue: the final mirrored candidate SQL had not actually retained the linked event/announcement predicates claimed by the review notes.
+- Corrected both candidate copies (docs/candidate-migrations/20261211_media_collections.sql and supabase/candidate-migrations/20261211100000_media_collections.sql) to enforce, for public/student collection reads, linked event non-archived and status not draft/unpublished, plus linked announcement published, non-archived, inside publish/expiry window. Admin/super-admin visibility remains a separate permissive branch so administrators can manage draft-linked collections.
+- Candidate copies were committed byte-identically in commits 315f5fb6359e15a0ede0cbcccd2634d39f6e9d38 and 7db8bc8d388d40e0b41c05eced862cce8facd5e7.
+- Latest corrected candidate requires a fresh isolated replay and all pgTAP tests to pass before production application. No production DDL, migration ledger, RLS, Storage policy, bucket, object, or Edge Function was changed.
+- Production migration approval was granted conversationally, but application is deliberately paused pending the corrected security regression test. Once CI passes, recheck the exact current candidate SQL and live migration ledger, then apply only this migration. Edge Function deployment remains a separate approval step.
