@@ -295,3 +295,6 @@
 .admin-basic-fields{grid-template-columns:1fr 1fr}
 .admin-basic-fields .admin-main-file-input{min-height:118px}
 @media(max-width:600px){.admin-basic-fields{grid-template-columns:1fr}.settings-collapsible>summary{padding:15px}.settings-collapsible>div{padding:4px 15px 15px}}
+
+.admin-notice{display:flex;align-items:flex-start;gap:9px;margin:14px 0;padding:13px 15px;border:1px solid #b9d9c0;border-radius:11px;background:#f0f8f0;color:#205b32;font-size:.86rem;font-weight:650;line-height:1.5}
+.admin-notice svg{flex:0 0 auto;margin-top:1px}
