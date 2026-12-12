@@ -2363,3 +2363,5 @@ User requested the entire admin area be made as simple as possible before upload
 - This is a code/build change. No live browser or phone usability test has been performed; do not claim visual acceptance until tested.
 - Latest GitHub Pages workflow at time of writing: 48941028464, queued/in progress; final result must be recorded after checking.
 - Before real uploads, manually review the mobile admin flow, especially the first-time document and media collection forms.
+
+- Final deployment verification: workflow run **48941074809** completed SUCCESS. The Vite build, Pages artifact upload and GitHub Pages deployment all passed for the simplification changes. This verifies compilation and deployment, not hands-on usability on a phone.
