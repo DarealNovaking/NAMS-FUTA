@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ImagePlus, Loader2, Video } from 'lucide-react';
+import { ArrowLeft, ImagePlus, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { siteHref } from '../lib/paths';
 
