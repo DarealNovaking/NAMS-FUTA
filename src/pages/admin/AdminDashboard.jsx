@@ -30,7 +30,8 @@ export default function AdminDashboard({ profile, onSignOut }) {
     let active = true;
     (async () => {
       if (!supabase) { if (active) setLoading(false); return; }
-      const sourceNames = { members: 'membership_records', 'archive-categories': 'archive_categories', 'event-documents': 'event_documents', 'meeting-documents': 'meeting_documents', 'media-collections': 'media_collections', 'website-files': 'website_files' };\n      const tables = modules.map(({ table }) => ({ key: table, source: sourceNames[table] || table })).filter(({ key }) => !['handover', 'settings', 'admins', 'activity'].includes(key));
+      const sourceNames = { members: 'membership_records', 'archive-categories': 'archive_categories', 'event-documents': 'event_documents', 'meeting-documents': 'meeting_documents', 'media-collections': 'media_collections', 'website-files': 'website_files' };
+      const tables = modules.map(({ table }) => ({ key: table, source: sourceNames[table] || table })).filter(({ key }) => !['handover', 'settings', 'admins', 'activity'].includes(key));
       const results = await Promise.all(tables.map(async ({ key, source }) => [key, await supabase.from(source).select('id', { count: 'exact', head: true })]));
       const next = Object.fromEntries(results.map(([key, result]) => [key, result.count ?? 0]));
       const logs = await supabase.from('activity_logs').select('id,action,resource_type,resource_id,metadata,created_at').order('created_at', { ascending: false }).limit(5);
