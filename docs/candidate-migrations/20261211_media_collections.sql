@@ -74,17 +74,41 @@ on public.media_collections for select to public
 using (
   archived_at is null
   and (
-    (published = true and visibility = 'public'::public.visibility_level)
-    or (
-      published = true and visibility = 'student'::public.visibility_level
-      and (select public.current_active_role()) = any (array['student'::public.app_role,'admin'::public.app_role,'super_admin'::public.app_role])
+    (
+      published = true
+      and (
+        visibility = 'public'::public.visibility_level
+        or (
+          visibility = 'student'::public.visibility_level
+          and (select public.current_active_role()) = any (array['student'::public.app_role,'admin'::public.app_role,'super_admin'::public.app_role])
+        )
+      )
+      and (
+        event_id is null
+        or exists (
+          select 1 from public.events e
+          where e.id = media_collections.event_id
+            and e.archived_at is null
+            and coalesce(e.status, '') not in ('draft', 'unpublished')
+        )
+      )
+      and (
+        announcement_id is null
+        or exists (
+          select 1 from public.announcements a
+          where a.id = media_collections.announcement_id
+            and a.published = true
+            and a.archived_at is null
+            and (a.publish_at is null or a.publish_at <= now())
+            and (a.expires_at is null or a.expires_at > now())
+        )
+      )
     )
     or (
       (select public.current_active_role()) = any (array['admin'::public.app_role,'super_admin'::public.app_role])
     )
   )
 );
-
 drop policy if exists "admins manage media collections" on public.media_collections;
 create policy "admins manage media collections"
 on public.media_collections for all to authenticated
